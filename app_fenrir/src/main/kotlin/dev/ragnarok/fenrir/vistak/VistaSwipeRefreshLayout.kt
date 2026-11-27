@@ -1,19 +1,17 @@
 package dev.ragnarok.fenrir.vistak
 
 import android.content.Context
-import android.graphics.Canvas
-import android.graphics.Color
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 
 /**
- * Drop-in SwipeRefreshLayout replacement that fully removes the stock spinner and paints the
- * VistaK indicator instead: an outer ring with a rotating sided cookie in the middle.
+ * SwipeRefreshLayout without the stock spinner.
  *
- * The indicator is drawn in [draw] after the view and all of its children, so it always renders
- * above list content (posts, messages, etc.).
+ * The VistaK indicator is attached to the view OVERLAY, which Android paints after the view and
+ * all of its children. It is therefore guaranteed to be above posts, lists, text and every other
+ * child, no matter their elevation or drawing order.
  */
 class VistaSwipeRefreshLayout @JvmOverloads constructor(
     context: Context,
@@ -23,10 +21,11 @@ class VistaSwipeRefreshLayout @JvmOverloads constructor(
     private val vistaIndicator = VistaRefreshDrawable(context)
 
     init {
-        setColorSchemeColors(Color.TRANSPARENT)
-        setProgressBackgroundColorSchemeColor(Color.TRANSPARENT)
-        setDistanceToTriggerSync(dp(72f).toInt())
+        setProgressBackgroundColorSchemeColor(android.graphics.Color.TRANSPARENT)
+        setColorSchemeColors(android.graphics.Color.TRANSPARENT)
+        setDistanceToTriggerSync((72f * resources.displayMetrics.density).toInt())
         vistaIndicator.callback = this
+        overlay.add(vistaIndicator)
     }
 
     override fun setRefreshing(refreshing: Boolean) {
@@ -48,9 +47,7 @@ class VistaSwipeRefreshLayout @JvmOverloads constructor(
         val handled = super.onTouchEvent(ev)
         if (ev.action == MotionEvent.ACTION_UP || ev.action == MotionEvent.ACTION_CANCEL) {
             post {
-                if (!isRefreshing) {
-                    vistaIndicator.refreshing = false
-                }
+                if (!isRefreshing) vistaIndicator.refreshing = false
             }
         }
         return handled
@@ -70,29 +67,20 @@ class VistaSwipeRefreshLayout @JvmOverloads constructor(
 
     private fun hideStockSpinner() {
         for (i in 0 until childCount) {
-            val child = getChildAt(i)
-            if (child != null && child::class.java.name.contains("CircleImageView")) {
-                child.visibility = View.GONE
+            val child = getChildAt(i) ?: continue
+            if (child::class.java.name.contains("CircleImageView")) {
                 child.alpha = 0f
+                child.visibility = View.INVISIBLE
             }
         }
     }
 
     private fun updateIndicatorBounds() {
-        val size = dp(36f).toInt()
+        val size = (40f * resources.displayMetrics.density).toInt()
         val centerX = width / 2
-        val top = paddingTop + dp(12f).toInt()
-        vistaIndicator.setBounds(
-            centerX - size / 2,
-            top,
-            centerX + size / 2,
-            top + size
-        )
-    }
-
-    override fun draw(canvas: Canvas) {
-        super.draw(canvas)
-        vistaIndicator.draw(canvas)
+        val top = paddingTop + (10f * resources.displayMetrics.density).toInt()
+        vistaIndicator.setBounds(centerX - size / 2, top, centerX + size / 2, top + size)
+        invalidate()
     }
 
     override fun onDetachedFromWindow() {
@@ -100,6 +88,4 @@ class VistaSwipeRefreshLayout @JvmOverloads constructor(
         vistaIndicator.stop()
         super.onDetachedFromWindow()
     }
-
-    private fun dp(value: Float): Float = value * resources.displayMetrics.density
 }

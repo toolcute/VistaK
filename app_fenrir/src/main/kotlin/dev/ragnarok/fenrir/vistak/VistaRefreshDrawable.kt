@@ -1,6 +1,6 @@
 package dev.ragnarok.fenrir.vistak
 
-import android.animation.ValueAnimator
+import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorFilter
@@ -12,30 +12,28 @@ import android.graphics.RectF
 import android.graphics.drawable.Animatable
 import android.graphics.drawable.Drawable
 import android.os.SystemClock
-import android.view.animation.LinearInterpolator
 import com.google.android.material.color.MaterialColors
-import dev.ragnarok.fenrir.R
 import kotlin.math.min
 
 /**
- * VistaK refresh indicator: a circular ring with a rotating Material 3 sided cookie inside.
- *
- * It is used both by [VistaSwipeRefreshLayout] and by the feed toolbar action view, so the
- * refresh animation is consistent everywhere.
+ * VistaK refresh indicator: a Material 3 rotating arc with a rotating sided cookie in the middle.
+ * The same drawable is used in the toolbar and in pull-to-refresh, so the motion is identical
+ * everywhere.
  */
 class VistaRefreshDrawable(
-    private val context: android.content.Context,
+    private val context: Context,
     private val sides: Int = 7
 ) : Drawable(), Animatable {
 
-    private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+    }
+    private val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
     }
     private val cookiePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL
-    }
-    private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
     }
 
@@ -49,11 +47,6 @@ class VistaRefreshDrawable(
         androidx.appcompat.R.attr.colorPrimary,
         Color.WHITE
     )
-    private val primaryContainer = MaterialColors.getColor(
-        context,
-        com.google.android.material.R.attr.colorPrimaryContainer,
-        primary
-    )
 
     private var running = false
     private var startedAt = 0L
@@ -61,15 +54,11 @@ class VistaRefreshDrawable(
     private var lastFrame = 0L
     private var rotation = 0f
 
-    /**
-     * Toolbar icons stay visible when idle; pull-to-refresh indicators fade away after a refresh.
-     */
+    /** Toolbar icons stay visible when idle; pull-to-refresh fades away after a refresh. */
     var persistent = false
         set(value) {
             field = value
-            if (value) {
-                alphaLevel = 1f
-            }
+            if (value) alphaLevel = 1f
             invalidateSelf()
         }
 
@@ -83,18 +72,18 @@ class VistaRefreshDrawable(
                 start()
             } else {
                 stop()
-                if (persistent) {
-                    alphaLevel = 1f
-                }
+                if (persistent) alphaLevel = 1f
             }
             invalidateSelf()
         }
 
     init {
-        ringPaint.strokeWidth = dp(2f)
-        ringPaint.color = primary
+        val stroke = dp(2.5f)
+        trackPaint.strokeWidth = stroke
+        arcPaint.strokeWidth = stroke
+        trackPaint.color = primary
+        arcPaint.color = primary
         cookiePaint.color = primary
-        glowPaint.color = Color.argb(38, Color.red(primary), Color.green(primary), Color.blue(primary))
     }
 
     override fun isRunning(): Boolean = running
@@ -105,9 +94,7 @@ class VistaRefreshDrawable(
             return
         }
         running = true
-        if (startedAt == 0L) {
-            startedAt = SystemClock.uptimeMillis()
-        }
+        if (startedAt == 0L) startedAt = SystemClock.uptimeMillis()
         invalidateSelf()
     }
 
@@ -122,7 +109,8 @@ class VistaRefreshDrawable(
         lastFrame = now
 
         if (running) {
-            rotation = ((now - startedAt) % 1400L) / 1400f * 360f
+            // Continuous, frame-rate independent rotation: one turn per 1200 ms.
+            rotation = ((now - startedAt) % 1200L) / 1200f * 360f
             alphaLevel = (alphaLevel + dt / 140f).coerceAtMost(1f)
             invalidateSelf()
         } else if (persistent) {
@@ -132,37 +120,39 @@ class VistaRefreshDrawable(
             invalidateSelf()
         }
 
-        if (alphaLevel <= 0f || bounds.isEmpty) {
-            return
-        }
+        if (alphaLevel <= 0f || bounds.isEmpty) return
 
         boundsF.set(bounds)
         val size = min(boundsF.width(), boundsF.height())
-        val radius = size / 2f - ringPaint.strokeWidth
+        val radius = size / 2f - arcPaint.strokeWidth
         val cx = boundsF.centerX()
         val cy = boundsF.centerY()
         val a = (alphaLevel * 255).toInt()
 
-        ringPaint.alpha = (a * 0.42f).toInt()
-        canvas.drawCircle(cx, cy, radius, ringPaint)
+        val circle = RectF(cx - radius, cy - radius, cx + radius, cy + radius)
+        trackPaint.alpha = (a * 0.22f).toInt()
+        canvas.drawCircle(cx, cy, radius, trackPaint)
 
-        val cookieRadius = radius * 0.62f
-        cookieBounds.set(cx - cookieRadius, cy - cookieRadius, cx + cookieRadius, cy + cookieRadius)
-        rebuildCookie(cookieRadius)
+        // The bright arc rotates, making the motion obvious even when the cookie is small.
         val save = canvas.save()
         canvas.rotate(rotation, cx, cy)
-        glowPaint.alpha = (a * 0.20f).toInt()
-        canvas.drawPath(cookiePath, glowPaint)
+        arcPaint.alpha = a
+        canvas.drawArc(circle, -90f, 105f, false, arcPaint)
+        canvas.restoreToCount(save)
+
+        val cookieRadius = radius * 0.55f
+        cookieBounds.set(cx - cookieRadius, cy - cookieRadius, cx + cookieRadius, cy + cookieRadius)
+        rebuildCookie(cookieRadius)
+        val cookieSave = canvas.save()
+        canvas.rotate(rotation, cx, cy)
         cookiePaint.alpha = a
         canvas.drawPath(cookiePath, cookiePaint)
-        canvas.restoreToCount(save)
+        canvas.restoreToCount(cookieSave)
     }
 
     private fun rebuildCookie(radius: Float) {
         val key = radius * 1000f
-        if (key == pathBoundsKey) {
-            return
-        }
+        if (key == pathBoundsKey) return
         pathBoundsKey = key
         cookiePath = VistaCookie.pathFor(
             cookieBounds,
@@ -179,9 +169,9 @@ class VistaRefreshDrawable(
     }
 
     override fun setColorFilter(colorFilter: ColorFilter?) {
-        ringPaint.colorFilter = colorFilter
+        trackPaint.colorFilter = colorFilter
+        arcPaint.colorFilter = colorFilter
         cookiePaint.colorFilter = colorFilter
-        glowPaint.colorFilter = colorFilter
     }
 
     @Deprecated("Deprecated in Java")
@@ -192,9 +182,9 @@ class VistaRefreshDrawable(
         pathBoundsKey = 0f
     }
 
-    override fun getIntrinsicWidth(): Int = dp(32f).toInt()
+    override fun getIntrinsicWidth(): Int = dp(36f).toInt()
 
-    override fun getIntrinsicHeight(): Int = dp(32f).toInt()
+    override fun getIntrinsicHeight(): Int = dp(36f).toInt()
 
     private fun dp(value: Float): Float = value * context.resources.displayMetrics.density
 }
