@@ -11,7 +11,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
-import androidx.annotation.DrawableRes
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.RecyclerView.AdapterDataObserver
 import com.squareup.picasso3.Transformation
@@ -44,8 +43,6 @@ class DialogsAdapter(context: Context, private var mDialogs: List<Dialog>) :
     private val DF_OLD = SimpleDateFormat("dd/MM", Utils.appLocale)
     private val mTransformation: Transformation = CurrentTheme.createTransformationForAvatar()
 
-    @DrawableRes
-    private val mFavoritesAvatar = CurrentTheme.createFavoritesAvatar()
     private val mForegroundColorSpan: ForegroundColorSpan =
         ForegroundColorSpan(CurrentTheme.getPrimaryTextColorCode(context))
     private val mDataObserver: AdapterDataObserver
@@ -348,10 +345,19 @@ class DialogsAdapter(context: Context, private var mDialogs: List<Dialog>) :
                 )
             }
         } else {
-            holder.EmptyAvatar.visibility = View.INVISIBLE
+            holder.EmptyAvatar.visibility = View.VISIBLE
+            holder.EmptyAvatar.text = "★"
             holder.mDialogTitle.setText(R.string.favorites)
             with().cancelRequest(holder.ivAvatar)
-            holder.ivAvatar.setImageResource(mFavoritesAvatar)
+            holder.ivAvatar.setImageBitmap(
+                mTransformation.localTransform(
+                    Utils.createGradientChatImage(
+                        200,
+                        200,
+                        dialog.getOwnerObjectId()
+                    )
+                )
+            )
         }
         holder.mContentRoot.setOnClickListener {
             mClickListener?.onDialogClick(dialog)

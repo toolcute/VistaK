@@ -203,7 +203,11 @@
                 android:id="@+id/progressBar"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:indeterminate="true" />
+                android:indeterminate="true"
+                app:indicatorColor="?colorPrimary"
+                app:indicatorSize="44dp"
+                app:trackColor="?colorSurfaceContainerHighest"
+                app:trackThickness="4dp" />
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/post_loading_text"

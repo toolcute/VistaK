@@ -760,11 +760,7 @@ open class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks, OnSect
             mToolbar?.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
         } else {
             if (!isFragmentWithoutNavigation) {
-                mToolbar?.setNavigationIcon(
-                    if (Settings.get()
-                            .main().isRunes_show
-                    ) R.drawable.client_round else R.drawable.client_round_vk
-                )
+                mToolbar?.setNavigationIcon(R.drawable.vista_nav_icon)
                 mToolbar?.setNavigationOnClickListener {
                     if (Settings.get().main().is_side_navigation) {
                         val drawerLayout = findViewById<DrawerLayout>(R.id.my_drawer_layout)

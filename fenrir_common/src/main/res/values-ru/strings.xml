@@ -29,13 +29,13 @@
         <item>[Рандом]</item>
     </string-array>
 
-    <string name="disclaimer">Данный проект является демонстрационным вариантом
-        \nи учебным пособием для разработки rest клиентов на языке Kotlin и C++ под Android,
-        \nа также интеграции современных библиотек для работы с медиа.
+    <string name="disclaimer">VistaK — визуальный сабмод на Material 3 Expressive,
+        \nсобранный поверх Fenrir VK 128.2 (автор — umerov1999).
+        \nAPI VK, аккаунты, кэш и long-poll сохранены,
+        \nпереработан только визуальный слой.
         \n
-        \nИспользовать для других целей, кроме как изучения технологий,
-        \nа также публиковать данную работу строго запрещено.</string>
-    <string name="repo">Репозиторий: https://github.com/umerov1999/Fenrir-for-VK</string>
+        \nРаспространяется на условиях GNU GPL v3.</string>
+    <string name="repo">Репозиторий: https://github.com/toolcute/VistaK</string>
     <string name="repo_local_server">Репозиторий: https://github.com/umerov1999/FenrirMediaServer/releases</string>
 
     <string name="enabled_local_server">Включен</string>

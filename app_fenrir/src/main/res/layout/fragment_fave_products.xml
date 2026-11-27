@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+    <dev.ragnarok.fenrir.vistak.VistaSwipeRefreshLayout
         android:id="@+id/refresh"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
@@ -15,7 +15,7 @@
             android:layout_alignParentTop="true"
             android:scrollbars="vertical" />
 
-    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+    </dev.ragnarok.fenrir.vistak.VistaSwipeRefreshLayout>
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/empty"

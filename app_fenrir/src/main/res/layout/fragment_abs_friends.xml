@@ -19,7 +19,7 @@
         tools:ignore="TextContrastCheck"
         tools:text="35 count" />
 
-    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+    <dev.ragnarok.fenrir.vistak.VistaSwipeRefreshLayout
         android:id="@+id/refresh"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
@@ -30,6 +30,6 @@
             android:layout_height="match_parent"
             android:scrollbars="vertical" />
 
-    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+    </dev.ragnarok.fenrir.vistak.VistaSwipeRefreshLayout>
 
 </LinearLayout>

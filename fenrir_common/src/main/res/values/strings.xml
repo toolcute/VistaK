@@ -58,13 +58,12 @@
         <item>25</item>
     </string-array>
 
-    <string name="disclaimer">This project is a demonstration
-        \nand a tutorial for developing REST clients in Kotlin and C++ for Android,
-        \nas well as integrating modern media libraries.
+    <string name="disclaimer">VistaK is a Material 3 Expressive UI submod built on top of
+        \nFenrir VK 128.2 by umerov1999. VK API, account, cache and
+        \nlong-poll logic are preserved; only the visual layer is reworked.
         \n
-        \nUse for purposes other than technology exploration,
-        \nand publication of this work is strictly prohibited.</string>
-    <string name="repo">Repository: https://github.com/umerov1999/Fenrir-for-VK</string>
+        \nDistributed under the GNU GPL v3.</string>
+    <string name="repo">Repository: https://github.com/toolcute/VistaK</string>
     <string name="repo_local_server">Repository: https://github.com/umerov1999/FenrirMediaServer/releases</string>
     <string name="enabled_local_server">Enabled</string>
     <string name="shutdown">Shutdown</string>

@@ -36,7 +36,7 @@
 
     </com.google.android.material.appbar.AppBarLayout>
 
-    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+    <dev.ragnarok.fenrir.vistak.VistaSwipeRefreshLayout
         android:id="@+id/refresh"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -48,6 +48,6 @@
             android:layout_height="match_parent"
             android:scrollbars="vertical" />
 
-    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+    </dev.ragnarok.fenrir.vistak.VistaSwipeRefreshLayout>
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
