@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/mini_player_card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="8dp"
+    android:layout_marginTop="8dp"
+    android:layout_marginEnd="8dp"
+    android:layout_marginBottom="2dp"
+    app:cardBackgroundColor="?colorSurfaceContainerHigh"
+    app:cardCornerRadius="24dp"
+    app:cardElevation="0dp"
+    app:strokeColor="?colorOutlineVariant"
+    app:strokeWidth="1dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="4dp"
+        android:paddingBottom="8dp">
+
+        <FrameLayout
+            android:id="@+id/item_audio_play"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_gravity="center_vertical"
+            android:stateListAnimator="@animator/clicked">
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/item_audio_play_cover"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:contentDescription="@string/play"
+                android:scaleType="centerCrop"
+                app:shapeAppearanceOverlay="@style/ShapeAppearance.Vista.MiniCover" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/item_audio_visual"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter"
+                app:tint="@color/white" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/mini_artist"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:ellipsize="marquee"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:marqueeRepeatLimit="marquee_forever"
+                android:scrollHorizontally="true"
+                android:singleLine="true"
+                android:textAppearance="@style/TextAppearance.Material3.TitleSmall" />
+
+            <dev.ragnarok.fenrir.view.CustomSeekBar
+                android:id="@+id/seek_player_pos"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:layout_marginEnd="8dp"
+                app:applyAlpha="true"
+                app:bufferedColor="?colorPrimary"
+                app:circleColor="?colorPrimary"
+                app:lineColor="?colorOutlineVariant"
+                app:pressedCircleColor="?colorPrimary"
+                app:progressColor="?colorPrimary"
+                app:vistaWaveAmplitude="2.5dp"
+                app:vistaWaveAnimated="true"
+                app:vistaWaveEnabled="true"
+                app:vistaWaveLength="16dp" />
+        </LinearLayout>
+
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/open_player"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/open_full_player"
+            android:padding="8dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_outline_keyboard_arrow_up"
+            app:tint="?colorOnSurface" />
+
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/close_player"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="2dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/close"
+            android:padding="8dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_outline_keyboard_arrow_down"
+            app:tint="?colorOnSurfaceVariant" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

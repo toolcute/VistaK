@@ -1,0 +1,964 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="Base.App.DayNight" parent="Theme.Material3Expressive.DayNight.NoActionBar">
+        <!--        <item name="android:navigationBarDividerColor" tools:targetApi="o_mr1">?dividerColor</item>-->
+        <item name="windowActionModeOverlay">true</item>
+        <item name="actionModeBackground">?attr/colorPrimary</item>
+        <item name="toolbarElevation">@dimen/toolbar_with_elevation</item>
+        <item name="android:scrollbarSize">2dp</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+
+    <style name="Base.App.DayNight.Specific" parent="Base.App.DayNight">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">?android:colorBackground</item>
+        <item name="android:navigationBarColor">?android:colorBackground</item>
+    </style>
+
+    <style name="App.DayNight" parent="Base.App.DayNight.Specific">
+        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.AppTheme.SmallComponent
+        </item>
+        <item name="shapeAppearanceMediumComponent">
+            @style/ShapeAppearance.AppTheme.MediumComponent
+        </item>
+        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.AppTheme.LargeComponent
+        </item>
+
+        <item name="materialCardViewStyle">@style/Theme.MaterialCardView</item>
+        <item name="badgeStyle">@style/Theme.BadgeStyle</item>
+        <item name="floatingActionButtonStyle">@style/Theme.FloatingActionButton</item>
+        <item name="fab_player">@style/Theme.FloatingActionButtonSecondary</item>
+
+        <item name="materialCardStyle">@style/CardViewMD2</item>
+        <item name="materialCardBackgroundStyle">@drawable/background_rectangle_stroke_filled</item>
+
+        <item name="dividerColor">#E1E3E7</item>
+        <item name="colorPrimary">#346096</item>
+        <item name="colorControlNormal">#43474E</item>
+        <item name="colorSecondary">#545F70</item>
+        <item name="colorOnPrimary">#F1F1F1</item>
+        <item name="colorOnPrimaryContainer">#000A1C</item>
+        <item name="colorOnPrimaryFixed">#000A1C</item>
+        <item name="colorOnPrimaryFixedVariant">#1D2B3C</item>
+        <item name="colorPrimaryContainer">#DBDEE4</item>
+        <item name="colorPrimaryFixed">#DBDEE4</item>
+        <item name="colorPrimaryFixedDim">#C0CCDA</item>
+        <item name="colorPrimaryInverse">#C0CCDA</item>
+        <item name="colorOnSecondary">#FEFEFE</item>
+        <item name="colorOnSecondaryContainer">#121C2B</item>
+        <item name="colorOnSecondaryFixed">#040506</item>
+        <item name="colorOnSecondaryFixedVariant">#191A1B</item>
+        <item name="colorSecondaryContainer">#D8E3F8</item>
+        <item name="colorSecondaryFixed">#E0E2E4</item>
+        <item name="colorSecondaryFixedDim">#AFB0B3</item>
+
+        <item name="messages_background_color">#ECECEC</item>
+
+        <item name="message_bubble_color">#D4FFFFFF</item>
+        <item name="toast_background">#3E3E3E</item>
+        <item name="white_color_contrast_fix">#FFFFFF</item>
+        <item name="black_color_contrast_fix">#000000</item>
+        <item name="toolbar_left_icon_color">?attr/colorPrimary</item>
+
+        <item name="bottomSheetDialogTheme">@style/CustomBottomSheetDialog</item>
+    </style>
+
+    <style name="App.DayNight.Swipes" parent="App.DayNight">
+        <item name="android:windowIsTranslucent">true</item>
+    </style>
+
+    <style name="App.DayNight.Ice" parent="App.DayNight">
+        <item name="colorPrimary">#448AFF</item>
+        <item name="colorControlNormal">#448AFF</item>
+        <item name="colorSecondary">#1E88E5</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnPrimaryContainer">#001643</item>
+        <item name="colorOnPrimaryFixed">#001643</item>
+        <item name="colorOnPrimaryFixedVariant">#344D74</item>
+        <item name="colorPrimaryContainer">#E7EBF3</item>
+        <item name="colorPrimaryFixed">#E7EBF3</item>
+        <item name="colorPrimaryFixedDim">#C9D6EA</item>
+        <item name="colorPrimaryInverse">#C9D6EA</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorOnSecondaryContainer">#0D1519</item>
+        <item name="colorOnSecondaryFixed">#0D1519</item>
+        <item name="colorOnSecondaryFixedVariant">#353D44</item>
+        <item name="colorSecondaryContainer">#DFE9F4</item>
+        <item name="colorSecondaryFixed">#DFE9F4</item>
+        <item name="colorSecondaryFixedDim">#C3CDD8</item>
+    </style>
+
+    <style name="App.DayNight.Dynamic" parent="App.DayNight.Cold" />
+
+    <style name="App.DayNight.IceGreen" parent="App.DayNight">
+        <item name="colorPrimary">#448AFF</item>
+        <item name="colorControlNormal">#448AFF</item>
+        <item name="colorSecondary">#4CAF50</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnPrimaryContainer">#001643</item>
+        <item name="colorOnPrimaryFixed">#001643</item>
+        <item name="colorOnPrimaryFixedVariant">#344D74</item>
+        <item name="colorPrimaryContainer">#E7EBF3</item>
+        <item name="colorPrimaryFixed">#E7EBF3</item>
+        <item name="colorPrimaryFixedDim">#C9D6EA</item>
+        <item name="colorPrimaryInverse">#C9D6EA</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorOnSecondaryContainer">#0B100B</item>
+        <item name="colorOnSecondaryFixed">#0B100B</item>
+        <item name="colorOnSecondaryFixedVariant">#2A312B</item>
+        <item name="colorSecondaryContainer">#E5F1E7</item>
+        <item name="colorSecondaryFixed">#E5F1E7</item>
+        <item name="colorSecondaryFixedDim">#C9D5CA</item>
+    </style>
+
+    <style name="App.DayNight.BlueRed" parent="App.DayNight">
+        <item name="colorPrimary">#448AFF</item>
+        <item name="colorControlNormal">#448AFF</item>
+        <item name="colorSecondary">#FF0000</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnPrimaryContainer">#001643</item>
+        <item name="colorOnPrimaryFixed">#001643</item>
+        <item name="colorOnPrimaryFixedVariant">#344D74</item>
+        <item name="colorPrimaryContainer">#E7EBF3</item>
+        <item name="colorPrimaryFixed">#E7EBF3</item>
+        <item name="colorPrimaryFixedDim">#C9D6EA</item>
+        <item name="colorPrimaryInverse">#C9D6EA</item>
+        <item name="colorOnSecondary">#FEFEFE</item>
+        <item name="colorOnSecondaryContainer">#1F1214</item>
+        <item name="colorOnSecondaryFixed">#1F1214</item>
+        <item name="colorOnSecondaryFixedVariant">#4F3F40</item>
+        <item name="colorSecondaryContainer">#F7E3E2</item>
+        <item name="colorSecondaryFixed">#F7E3E2</item>
+        <item name="colorSecondaryFixedDim">#DBC7C6</item>
+    </style>
+
+    <style name="App.DayNight.VioletIce" parent="App.DayNight">
+        <item name="colorPrimary">#757AFF</item>
+        <item name="colorControlNormal">#757AFF</item>
+        <item name="colorSecondary">#50F2C4</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnPrimaryContainer">#0B0945</item>
+        <item name="colorOnPrimaryFixed">#0B0945</item>
+        <item name="colorOnPrimaryFixedVariant">#42446E</item>
+        <item name="colorPrimaryContainer">#EBEAEF</item>
+        <item name="colorPrimaryFixed">#EBEAEF</item>
+        <item name="colorPrimaryFixedDim">#D2D3E4</item>
+        <item name="colorPrimaryInverse">#D2D3E4</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorOnSecondaryContainer">#0F1B16</item>
+        <item name="colorOnSecondaryFixed">#0F1B16</item>
+        <item name="colorOnSecondaryFixedVariant">#3A4642</item>
+        <item name="colorSecondaryContainer">#E1F0EC</item>
+        <item name="colorSecondaryFixed">#E1F0EC</item>
+        <item name="colorSecondaryFixedDim">#C5D4D0</item>
+    </style>
+
+    <style name="App.DayNight.OldIce" parent="App.DayNight">
+        <item name="colorPrimary">#448AFF</item>
+        <item name="colorControlNormal">#448AFF</item>
+        <item name="colorSecondary">#82B1FF</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnPrimaryContainer">#001643</item>
+        <item name="colorOnPrimaryFixed">#001643</item>
+        <item name="colorOnPrimaryFixedVariant">#344D74</item>
+        <item name="colorPrimaryContainer">#E7EBF3</item>
+        <item name="colorPrimaryFixed">#E7EBF3</item>
+        <item name="colorPrimaryFixedDim">#C9D6EA</item>
+        <item name="colorPrimaryInverse">#C9D6EA</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorOnSecondaryContainer">#121C2B</item>
+        <item name="colorOnSecondaryFixed">#12171C</item>
+        <item name="colorOnSecondaryFixedVariant">#40444A</item>
+        <item name="colorSecondaryContainer">#D8E3F8</item>
+        <item name="colorSecondaryFixed">#E5E8EF</item>
+        <item name="colorSecondaryFixedDim">#C9CCD3</item>
+    </style>
+
+    <style name="App.DayNight.Cold" parent="App.DayNight">
+        <item name="colorPrimary">#346096</item>
+        <item name="colorControlNormal">#43474E</item>
+        <item name="colorSecondary">#545F70</item>
+        <item name="colorOnPrimary">#F1F1F1</item>
+        <item name="colorOnPrimaryContainer">#000A1C</item>
+        <item name="colorOnPrimaryFixed">#000A1C</item>
+        <item name="colorOnPrimaryFixedVariant">#1D2B3C</item>
+        <item name="colorPrimaryContainer">#DBDEE4</item>
+        <item name="colorPrimaryFixed">#DBDEE4</item>
+        <item name="colorPrimaryFixedDim">#C0CCDA</item>
+        <item name="colorPrimaryInverse">#C0CCDA</item>
+        <item name="colorOnSecondary">#FEFEFE</item>
+        <item name="colorOnSecondaryContainer">#121C2B</item>
+        <item name="colorOnSecondaryFixed">#040506</item>
+        <item name="colorOnSecondaryFixedVariant">#191A1B</item>
+        <item name="colorSecondaryContainer">#D8E3F8</item>
+        <item name="colorSecondaryFixed">#E0E2E4</item>
+        <item name="colorSecondaryFixedDim">#AFB0B3</item>
+    </style>
+
+    <style name="App.DayNight.ColdGreen" parent="App.DayNight">
+        <item name="colorPrimary">#556518</item>
+        <item name="colorControlNormal">#46483B</item>
+        <item name="colorSecondary">#5C6145</item>
+        <item name="colorOnPrimary">#BFBFBF</item>
+        <item name="colorOnPrimaryContainer">#060900</item>
+        <item name="colorOnPrimaryFixed">#060900</item>
+        <item name="colorOnPrimaryFixedVariant">#1F230E</item>
+        <item name="colorPrimaryContainer">#B3B6AC</item>
+        <item name="colorPrimaryFixed">#B3B6AC</item>
+        <item name="colorPrimaryFixedDim">#A7AD94</item>
+        <item name="colorPrimaryInverse">#A7AD94</item>
+        <item name="colorOnSecondary">#EFEFEF</item>
+        <item name="colorOnSecondaryContainer">#030302</item>
+        <item name="colorOnSecondaryFixed">#030302</item>
+        <item name="colorOnSecondaryFixedVariant">#161614</item>
+        <item name="colorSecondaryContainer">#D5D6D2</item>
+        <item name="colorSecondaryFixed">#D5D6D2</item>
+        <item name="colorSecondaryFixedDim">#A5A6A2</item>
+    </style>
+
+    <style name="App.DayNight.CoffeePistachio" parent="App.DayNight">
+        <item name="colorPrimary">#9B5D56</item>
+        <item name="colorControlNormal">#46483B</item>
+        <item name="colorSecondary">#8EBD9D</item>
+        <item name="colorOnPrimary">#F6F6F6</item>
+        <item name="colorOnPrimaryContainer">#1E0803</item>
+        <item name="colorOnPrimaryFixed">#1E0803</item>
+        <item name="colorOnPrimaryFixedVariant">#3C2826</item>
+        <item name="colorPrimaryContainer">#E5E3E3</item>
+        <item name="colorPrimaryFixed">#E5E3E3</item>
+        <item name="colorPrimaryFixedDim">#D8CECC</item>
+        <item name="colorPrimaryInverse">#D8CECC</item>
+        <item name="colorOnSecondary">#FEFFFF</item>
+        <item name="colorOnSecondaryContainer">#0D110E</item>
+        <item name="colorOnSecondaryFixed">#0D110E</item>
+        <item name="colorOnSecondaryFixedVariant">#2F3330</item>
+        <item name="colorSecondaryContainer">#ECE8EB</item>
+        <item name="colorSecondaryFixed">#E8ECE9</item>
+        <item name="colorSecondaryFixedDim">#CBD0CD</item>
+    </style>
+
+    <style name="App.DayNight.ColdGold" parent="App.DayNight">
+        <item name="colorPrimary">#7478BC</item>
+        <item name="colorControlNormal">#7478BC</item>
+        <item name="colorSecondary">#D1BF9F</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnPrimaryContainer">#080829</item>
+        <item name="colorOnPrimaryFixed">#080829</item>
+        <item name="colorOnPrimaryFixedVariant">#313349</item>
+        <item name="colorPrimaryContainer">#ECECEC</item>
+        <item name="colorPrimaryFixed">#ECECEC</item>
+        <item name="colorPrimaryFixedDim">#D6D6DE</item>
+        <item name="colorPrimaryInverse">#D6D6DE</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorOnSecondaryContainer">#13110F</item>
+        <item name="colorOnSecondaryFixed">#13110F</item>
+        <item name="colorOnSecondaryFixedVariant">#393735</item>
+        <item name="colorSecondaryContainer">#EBEAE7</item>
+        <item name="colorSecondaryFixed">#EBEAE7</item>
+        <item name="colorSecondaryFixedDim">#CFCECB</item>
+    </style>
+
+    <style name="App.DayNight.Fire" parent="App.DayNight">
+        <item name="colorPrimary">#FF9800</item>
+        <item name="colorControlNormal">#FF9800</item>
+        <item name="colorSecondary">#FFA726</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnPrimaryContainer">#3C2500</item>
+        <item name="colorOnPrimaryFixed">#3C2500</item>
+        <item name="colorOnPrimaryFixedVariant">#765629</item>
+        <item name="colorPrimaryContainer">#F5EFE0</item>
+        <item name="colorPrimaryFixed">#F5EFE0</item>
+        <item name="colorPrimaryFixedDim">#F1DCBD</item>
+        <item name="colorPrimaryInverse">#F1DCBD</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorOnSecondaryContainer">#1E1710</item>
+        <item name="colorOnSecondaryFixed">#1E1710</item>
+        <item name="colorOnSecondaryFixedVariant">#4D453C</item>
+        <item name="colorSecondaryContainer">#F2EBDF</item>
+        <item name="colorSecondaryFixed">#F2EBDF</item>
+        <item name="colorSecondaryFixedDim">#D7CFC3</item>
+    </style>
+
+    <style name="App.DayNight.Red" parent="App.DayNight">
+        <item name="colorPrimary">#FF0000</item>
+        <item name="colorControlNormal">#FF0000</item>
+        <item name="colorSecondary">#F44336</item>
+        <item name="colorOnPrimary">#FEFEFE</item>
+        <item name="colorOnPrimaryContainer">#450D08</item>
+        <item name="colorOnPrimaryFixed">#450D08</item>
+        <item name="colorOnPrimaryFixedVariant">#7F3B3B</item>
+        <item name="colorPrimaryContainer">#F8E7E5</item>
+        <item name="colorPrimaryFixed">#F8E7E5</item>
+        <item name="colorPrimaryFixedDim">#F6CAC9</item>
+        <item name="colorPrimaryInverse">#F6CAC9</item>
+        <item name="colorOnSecondary">#FEFEFE</item>
+        <item name="colorOnSecondaryContainer">#1D1212</item>
+        <item name="colorOnSecondaryFixed">#1D1212</item>
+        <item name="colorOnSecondaryFixedVariant">#4A3D3D</item>
+        <item name="colorSecondaryContainer">#F4E5E3</item>
+        <item name="colorSecondaryFixed">#F4E5E3</item>
+        <item name="colorSecondaryFixedDim">#D8C9C7</item>
+    </style>
+
+    <style name="App.DayNight.Contrast" parent="App.DayNight">
+        <item name="colorPrimary">#000000</item>
+        <item name="colorControlNormal">#000000</item>
+        <item name="colorSecondary">#444444</item>
+        <item name="toolbar_left_icon_color">#FFFFFF</item>
+        <item name="black_color_contrast_fix">#FFFFFF</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnPrimaryContainer">#000000</item>
+        <item name="colorOnPrimaryFixed">#000000</item>
+        <item name="colorOnPrimaryFixedVariant">#000000</item>
+        <item name="colorPrimaryContainer">#BABABA</item>
+        <item name="colorPrimaryFixed">#BABABA</item>
+        <item name="colorPrimaryFixedDim">#BABABA</item>
+        <item name="colorPrimaryInverse">#BABABA</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorOnSecondaryContainer">#000000</item>
+        <item name="colorOnSecondaryFixed">#000000</item>
+        <item name="colorOnSecondaryFixedVariant">#0C0C0C</item>
+        <item name="colorSecondaryContainer">#BABABA</item>
+        <item name="colorSecondaryFixed">#BABABA</item>
+        <item name="colorSecondaryFixedDim">#8D8D8D</item>
+    </style>
+
+    <style name="App.DayNight.RedViolet" parent="App.DayNight">
+        <item name="colorPrimary">#F44336</item>
+        <item name="colorControlNormal">#9800FF</item>
+        <item name="colorSecondary">#9800FF</item>
+        <item name="colorOnPrimary">#FFFEFF</item>
+        <item name="colorOnPrimaryContainer">#410E05</item>
+        <item name="colorOnPrimaryFixed">#410E05</item>
+        <item name="colorOnPrimaryFixedVariant">#733D39</item>
+        <item name="colorPrimaryContainer">#F4E9E7</item>
+        <item name="colorPrimaryFixed">#F4E9E7</item>
+        <item name="colorPrimaryFixedDim">#EDCFCD</item>
+        <item name="colorPrimaryInverse">#EDCFCD</item>
+        <item name="colorOnSecondary">#FFFEFF</item>
+        <item name="colorOnSecondaryContainer">#17101E</item>
+        <item name="colorOnSecondaryFixed">#17101E</item>
+        <item name="colorOnSecondaryFixedVariant">#453B4E</item>
+        <item name="colorSecondaryContainer">#ECDDF4</item>
+        <item name="colorSecondaryFixed">#ECDDF4</item>
+        <item name="colorSecondaryFixedDim">#D0C0D8</item>
+    </style>
+
+    <style name="App.DayNight.Violet" parent="App.DayNight">
+        <item name="colorPrimary">#9800FF</item>
+        <item name="colorControlNormal">#9800FF</item>
+        <item name="colorSecondary">#8500FF</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnPrimaryContainer">#25003C</item>
+        <item name="colorOnPrimaryFixed">#25003C</item>
+        <item name="colorOnPrimaryFixedVariant">#562976</item>
+        <item name="colorPrimaryContainer">#EFE0F5</item>
+        <item name="colorPrimaryFixed">#EFE0F5</item>
+        <item name="colorPrimaryFixedDim">#DCBDF1</item>
+        <item name="colorPrimaryInverse">#DCBDF1</item>
+        <item name="colorOnSecondary">#FFFEFF</item>
+        <item name="colorOnSecondaryContainer">#16111E</item>
+        <item name="colorOnSecondaryFixed">#16111E</item>
+        <item name="colorOnSecondaryFixedVariant">#453B4E</item>
+        <item name="colorSecondaryContainer">#EBDDF5</item>
+        <item name="colorSecondaryFixed">#EBDDF5</item>
+        <item name="colorSecondaryFixedDim">#CFC1D9</item>
+    </style>
+
+    <style name="App.DayNight.YellowViolet" parent="App.DayNight">
+        <item name="colorPrimary">#FF9800</item>
+        <item name="colorControlNormal">#FF9800</item>
+        <item name="colorSecondary">#8500FF</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnPrimaryContainer">#3C2500</item>
+        <item name="colorOnPrimaryFixed">#3C2500</item>
+        <item name="colorOnPrimaryFixedVariant">#765629</item>
+        <item name="colorPrimaryContainer">#F5EFE0</item>
+        <item name="colorPrimaryFixed">#F5EFE0</item>
+        <item name="colorPrimaryFixedDim">#F1DCBD</item>
+        <item name="colorPrimaryInverse">#F1DCBD</item>
+        <item name="colorOnSecondary">#FFFEFF</item>
+        <item name="colorOnSecondaryContainer">#16111E</item>
+        <item name="colorOnSecondaryFixed">#16111E</item>
+        <item name="colorOnSecondaryFixedVariant">#453B4E</item>
+        <item name="colorSecondaryContainer">#EBDDF5</item>
+        <item name="colorSecondaryFixed">#EBDDF5</item>
+        <item name="colorSecondaryFixedDim">#CFC1D9</item>
+    </style>
+
+    <style name="App.DayNight.NeonYellowIce" parent="App.DayNight">
+        <item name="colorPrimary">#AAD300</item>
+        <item name="colorControlNormal">#AAD300</item>
+        <item name="colorSecondary">#04D9FF</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnPrimaryContainer">#1E2C00</item>
+        <item name="colorOnPrimaryFixed">#1E2C00</item>
+        <item name="colorOnPrimaryFixedVariant">#4E5A1E</item>
+        <item name="colorPrimaryContainer">#EFF5E0</item>
+        <item name="colorPrimaryFixed">#EFF5E0</item>
+        <item name="colorPrimaryFixedDim">#E2ECBB</item>
+        <item name="colorPrimaryInverse">#E2ECBB</item>
+        <item name="colorOnSecondary">#FEFFFF</item>
+        <item name="colorOnSecondaryContainer">#0F1B1B</item>
+        <item name="colorOnSecondaryFixed">#0F1B1B</item>
+        <item name="colorOnSecondaryFixedVariant">#3A494B</item>
+        <item name="colorSecondaryContainer">#DCEEF3</item>
+        <item name="colorSecondaryFixed">#DCEEF3</item>
+        <item name="colorSecondaryFixedDim">#C0D2D7</item>
+    </style>
+
+    <style name="App.DayNight.FuxiaNeonYellow" parent="App.DayNight">
+        <item name="colorPrimary">#FE59C2</item>
+        <item name="colorControlNormal">#FE59C2</item>
+        <item name="colorSecondary">#CFFF04</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnPrimaryContainer">#3E0020</item>
+        <item name="colorOnPrimaryFixed">#3E0020</item>
+        <item name="colorOnPrimaryFixedVariant">#6B3256</item>
+        <item name="colorPrimaryContainer">#F1E7EC</item>
+        <item name="colorPrimaryFixed">#F1E7EC</item>
+        <item name="colorPrimaryFixedDim">#E5CADB</item>
+        <item name="colorPrimaryInverse">#E5CADB</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorOnSecondaryContainer">#1A1B0F</item>
+        <item name="colorOnSecondaryFixed">#1A1B0F</item>
+        <item name="colorOnSecondaryFixedVariant">#484B3A</item>
+        <item name="colorSecondaryContainer">#EDF3DC</item>
+        <item name="colorSecondaryFixed">#EDF3DC</item>
+        <item name="colorSecondaryFixedDim">#D1D7C0</item>
+    </style>
+
+    <style name="App.DayNight.FuxiaNeonViolet" parent="App.DayNight">
+        <item name="colorPrimary">#FE4164</item>
+        <item name="colorControlNormal">#FE4164</item>
+        <item name="colorSecondary">#BC13FE</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnPrimaryContainer">#44060E</item>
+        <item name="colorOnPrimaryFixed">#44060E</item>
+        <item name="colorOnPrimaryFixedVariant">#763845</item>
+        <item name="colorPrimaryContainer">#F3E8E9</item>
+        <item name="colorPrimaryFixed">#F3E8E9</item>
+        <item name="colorPrimaryFixedDim">#ECCCD2</item>
+        <item name="colorPrimaryInverse">#ECCCD2</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorOnSecondaryContainer">#18101D</item>
+        <item name="colorOnSecondaryFixed">#18101D</item>
+        <item name="colorOnSecondaryFixedVariant">#463B4C</item>
+        <item name="colorSecondaryContainer">#EDDDF2</item>
+        <item name="colorSecondaryFixed">#EDDDF2</item>
+        <item name="colorSecondaryFixedDim">#D1C1D6</item>
+    </style>
+
+    <style name="App.DayNight.Green" parent="App.DayNight">
+        <item name="colorPrimary">#268000</item>
+        <item name="colorControlNormal">#268000</item>
+        <item name="colorSecondary">#4CAF50</item>
+        <item name="colorOnPrimary">#DBDBDB</item>
+        <item name="colorOnPrimaryContainer">#051500</item>
+        <item name="colorOnPrimaryFixed">#051500</item>
+        <item name="colorOnPrimaryFixedVariant">#203715</item>
+        <item name="colorPrimaryContainer">#C7D5C4</item>
+        <item name="colorPrimaryFixed">#C7D5C4</item>
+        <item name="colorPrimaryFixedDim">#B4D2A7</item>
+        <item name="colorPrimaryInverse">#B4D2A7</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorOnSecondaryContainer">#0B100B</item>
+        <item name="colorOnSecondaryFixed">#0B100B</item>
+        <item name="colorOnSecondaryFixedVariant">#2A312B</item>
+        <item name="colorSecondaryContainer">#E5F1E7</item>
+        <item name="colorSecondaryFixed">#E5F1E7</item>
+        <item name="colorSecondaryFixedDim">#C9D5CA</item>
+    </style>
+
+    <style name="App.DayNight.VioletGray" parent="App.DayNight">
+        <item name="colorPrimary">#8500FF</item>
+        <item name="colorControlNormal">#8500FF</item>
+        <item name="colorSecondary">#444444</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnPrimaryContainer">#21003E</item>
+        <item name="colorOnPrimaryFixed">#21003E</item>
+        <item name="colorOnPrimaryFixedVariant">#522A78</item>
+        <item name="colorPrimaryContainer">#EEE1F6</item>
+        <item name="colorPrimaryFixed">#EEE1F6</item>
+        <item name="colorPrimaryFixedDim">#D9BEF2</item>
+        <item name="colorPrimaryInverse">#D9BEF2</item>
+        <item name="colorOnSecondary">#D2D2D2</item>
+        <item name="colorOnSecondaryContainer">#000000</item>
+        <item name="colorOnSecondaryFixed">#000000</item>
+        <item name="colorOnSecondaryFixedVariant">#0C0C0C</item>
+        <item name="colorSecondaryContainer">#CFCFCF</item>
+        <item name="colorSecondaryFixed">#CFCFCF</item>
+        <item name="colorSecondaryFixedDim">#8D8D8D</item>
+    </style>
+
+    <style name="App.DayNight.PinkGray" parent="App.DayNight">
+        <item name="colorPrimary">#FF4F8B</item>
+        <item name="colorControlNormal">#FF4F8B</item>
+        <item name="colorSecondary">#444444</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnPrimaryContainer">#430115</item>
+        <item name="colorOnPrimaryFixed">#430115</item>
+        <item name="colorOnPrimaryFixedVariant">#73364C</item>
+        <item name="colorPrimaryContainer">#F2E8EB</item>
+        <item name="colorPrimaryFixed">#F2E8EB</item>
+        <item name="colorPrimaryFixedDim">#E9CBD5</item>
+        <item name="colorPrimaryInverse">#E9CBD5</item>
+        <item name="colorOnSecondary">#D2D2D2</item>
+        <item name="colorOnSecondaryContainer">#000000</item>
+        <item name="colorOnSecondaryFixed">#000000</item>
+        <item name="colorOnSecondaryFixedVariant">#0C0C0C</item>
+        <item name="colorSecondaryContainer">#CFCFCF</item>
+        <item name="colorSecondaryFixed">#CFCFCF</item>
+        <item name="colorSecondaryFixedDim">#8D8D8D</item>
+    </style>
+
+    <style name="App.DayNight.Gray" parent="App.DayNight">
+        <item name="colorPrimary">#444444</item>
+        <item name="colorControlNormal">#444444</item>
+        <item name="colorSecondary">#777777</item>
+        <item name="colorOnPrimary">#9F9F9F</item>
+        <item name="colorOnPrimaryContainer">#000000</item>
+        <item name="colorOnPrimaryFixed">#000000</item>
+        <item name="colorOnPrimaryFixedVariant">#100E0E</item>
+        <item name="colorPrimaryContainer">#939393</item>
+        <item name="colorPrimaryFixed">#939393</item>
+        <item name="colorPrimaryFixedDim">#878787</item>
+        <item name="colorPrimaryInverse">#878787</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorOnSecondaryContainer">#060506</item>
+        <item name="colorOnSecondaryFixed">#060506</item>
+        <item name="colorOnSecondaryFixedVariant">#1C1C1C</item>
+        <item name="colorSecondaryContainer">#E9E9E9</item>
+        <item name="colorSecondaryFixed">#E9E9E9</item>
+        <item name="colorSecondaryFixedDim">#B6B6B6</item>
+    </style>
+
+    <style name="App.DayNight.Orange" parent="App.DayNight">
+        <item name="colorPrimary">#FF5722</item>
+        <item name="colorControlNormal">#FF5722</item>
+        <item name="colorSecondary">#FF6F00</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnPrimaryContainer">#431600</item>
+        <item name="colorOnPrimaryFixed">#431600</item>
+        <item name="colorOnPrimaryFixedVariant">#7B4634</item>
+        <item name="colorPrimaryContainer">#F5EBE5</item>
+        <item name="colorPrimaryFixed">#F5EBE5</item>
+        <item name="colorPrimaryFixedDim">#F0D2C7</item>
+        <item name="colorPrimaryInverse">#F0D2C7</item>
+        <item name="colorOnSecondary">#FFFEFE</item>
+        <item name="colorOnSecondaryContainer">#1E1511</item>
+        <item name="colorOnSecondaryFixed">#1E1511</item>
+        <item name="colorOnSecondaryFixedVariant">#4E443C</item>
+        <item name="colorSecondaryContainer">#F6E9DE</item>
+        <item name="colorSecondaryFixed">#F6E9DE</item>
+        <item name="colorSecondaryFixedDim">#DACDC1</item>
+    </style>
+
+    <style name="App.DayNight.OrangeGray" parent="App.DayNight">
+        <item name="colorPrimary">#FF5722</item>
+        <item name="colorControlNormal">#FF5722</item>
+        <item name="colorSecondary">#777777</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnPrimaryContainer">#431600</item>
+        <item name="colorOnPrimaryFixed">#431600</item>
+        <item name="colorOnPrimaryFixedVariant">#7B4634</item>
+        <item name="colorPrimaryContainer">#F5EBE5</item>
+        <item name="colorPrimaryFixed">#F5EBE5</item>
+        <item name="colorPrimaryFixedDim">#F0D2C7</item>
+        <item name="colorPrimaryInverse">#F0D2C7</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorOnSecondaryContainer">#060506</item>
+        <item name="colorOnSecondaryFixed">#060506</item>
+        <item name="colorOnSecondaryFixedVariant">#1C1C1C</item>
+        <item name="colorSecondaryContainer">#CFCFCF</item>
+        <item name="colorSecondaryFixed">#CFCFCF</item>
+        <item name="colorSecondaryFixedDim">#B6B6B6</item>
+    </style>
+
+    <style name="App.DayNight.Lineage" parent="App.DayNight">
+        <item name="colorPrimary">#167C80</item>
+        <item name="colorControlNormal">#167C80</item>
+        <item name="colorSecondary">#63FFDE</item>
+        <item name="colorOnPrimary">#DBDBDB</item>
+        <item name="colorOnPrimaryContainer">#000E10</item>
+        <item name="colorOnPrimaryFixed">#000E10</item>
+        <item name="colorOnPrimaryFixedVariant">#122D2E</item>
+        <item name="colorPrimaryContainer">#C3CECF</item>
+        <item name="colorPrimaryFixed">#C3CECF</item>
+        <item name="colorPrimaryFixedDim">#A6C3C5</item>
+        <item name="colorPrimaryInverse">#A6C3C5</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorOnSecondaryContainer">#111C18</item>
+        <item name="colorOnSecondaryFixed">#111C18</item>
+        <item name="colorOnSecondaryFixedVariant">#3E4A46</item>
+        <item name="colorSecondaryContainer">#D2F1EA</item>
+        <item name="colorSecondaryFixed">#D2F1EA</item>
+        <item name="colorSecondaryFixedDim">#C6D3D0</item>
+    </style>
+
+    <style name="App.DayNight.Ice.Amoled" parent="App.DayNight.Ice" />
+
+    <style name="App.DayNight.IceGreen.Amoled" parent="App.DayNight.IceGreen" />
+
+    <style name="App.DayNight.VioletIce.Amoled" parent="App.DayNight.VioletIce" />
+
+    <style name="App.DayNight.OldIce.Amoled" parent="App.DayNight.OldIce" />
+
+    <style name="App.DayNight.Cold.Amoled" parent="App.DayNight.Cold" />
+
+    <style name="App.DayNight.ColdGreen.Amoled" parent="App.DayNight.ColdGreen" />
+
+    <style name="App.DayNight.CoffeePistachio.Amoled" parent="App.DayNight.CoffeePistachio" />
+
+    <style name="App.DayNight.ColdGold.Amoled" parent="App.DayNight.ColdGold" />
+
+    <style name="App.DayNight.Fire.Amoled" parent="App.DayNight.Fire" />
+
+    <style name="App.DayNight.Red.Amoled" parent="App.DayNight.Red" />
+
+    <style name="App.DayNight.Contrast.Amoled" parent="App.DayNight.Contrast" />
+
+    <style name="App.DayNight.RedViolet.Amoled" parent="App.DayNight.RedViolet" />
+
+    <style name="App.DayNight.Violet.Amoled" parent="App.DayNight.Violet" />
+
+    <style name="App.DayNight.YellowViolet.Amoled" parent="App.DayNight.YellowViolet" />
+
+    <style name="App.DayNight.FuxiaNeonYellow.Amoled" parent="App.DayNight.FuxiaNeonYellow" />
+
+    <style name="App.DayNight.FuxiaNeonViolet.Amoled" parent="App.DayNight.FuxiaNeonViolet" />
+
+    <style name="App.DayNight.NeonYellowIce.Amoled" parent="App.DayNight.NeonYellowIce" />
+
+    <style name="App.DayNight.Orange.Amoled" parent="App.DayNight.Orange" />
+
+    <style name="App.DayNight.OrangeGray.Amoled" parent="App.DayNight.OrangeGray" />
+
+    <style name="App.DayNight.Gray.Amoled" parent="App.DayNight.Gray" />
+
+    <style name="App.DayNight.Green.Amoled" parent="App.DayNight.Green" />
+
+    <style name="App.DayNight.VioletGray.Amoled" parent="App.DayNight.VioletGray" />
+
+    <style name="App.DayNight.PinkGray.Amoled" parent="App.DayNight.PinkGray" />
+
+    <style name="App.DayNight.Lineage.Amoled" parent="App.DayNight.Lineage" />
+
+    <style name="App.DayNight.Dynamic.Amoled" parent="App.DayNight.Dynamic" />
+
+    <style name="App.DayNight.BlueRed.Amoled" parent="App.DayNight.BlueRed" />
+
+    <style name="App.DayNight.Ice.MD1" parent="App.DayNight.Ice">
+        <item name="materialCardStyle">@style/CardViewMD</item>
+        <item name="materialCardBackgroundStyle">@drawable/background_rectangle_filled</item>
+    </style>
+
+    <style name="App.DayNight.IceGreen.MD1" parent="App.DayNight.IceGreen">
+        <item name="materialCardStyle">@style/CardViewMD</item>
+        <item name="materialCardBackgroundStyle">@drawable/background_rectangle_filled</item>
+    </style>
+
+    <style name="App.DayNight.VioletIce.MD1" parent="App.DayNight.VioletIce">
+        <item name="materialCardStyle">@style/CardViewMD</item>
+        <item name="materialCardBackgroundStyle">@drawable/background_rectangle_filled</item>
+    </style>
+
+    <style name="App.DayNight.BlueRed.MD1" parent="App.DayNight.BlueRed">
+        <item name="materialCardStyle">@style/CardViewMD</item>
+        <item name="materialCardBackgroundStyle">@drawable/background_rectangle_filled</item>
+    </style>
+
+    <style name="App.DayNight.OldIce.MD1" parent="App.DayNight.OldIce">
+        <item name="materialCardStyle">@style/CardViewMD</item>
+        <item name="materialCardBackgroundStyle">@drawable/background_rectangle_filled</item>
+    </style>
+
+    <style name="App.DayNight.Cold.MD1" parent="App.DayNight.Cold">
+        <item name="materialCardStyle">@style/CardViewMD</item>
+        <item name="materialCardBackgroundStyle">@drawable/background_rectangle_filled</item>
+    </style>
+
+    <style name="App.DayNight.ColdGreen.MD1" parent="App.DayNight.ColdGreen">
+        <item name="materialCardStyle">@style/CardViewMD</item>
+        <item name="materialCardBackgroundStyle">@drawable/background_rectangle_filled</item>
+    </style>
+
+    <style name="App.DayNight.CoffeePistachio.MD1" parent="App.DayNight.CoffeePistachio">
+        <item name="materialCardStyle">@style/CardViewMD</item>
+        <item name="materialCardBackgroundStyle">@drawable/background_rectangle_filled</item>
+    </style>
+
+    <style name="App.DayNight.ColdGold.MD1" parent="App.DayNight.ColdGold">
+        <item name="materialCardStyle">@style/CardViewMD</item>
+        <item name="materialCardBackgroundStyle">@drawable/background_rectangle_filled</item>
+    </style>
+
+    <style name="App.DayNight.Fire.MD1" parent="App.DayNight.Fire">
+        <item name="materialCardStyle">@style/CardViewMD</item>
+        <item name="materialCardBackgroundStyle">@drawable/background_rectangle_filled</item>
+    </style>
+
+    <style name="App.DayNight.Red.MD1" parent="App.DayNight.Red">
+        <item name="materialCardStyle">@style/CardViewMD</item>
+        <item name="materialCardBackgroundStyle">@drawable/background_rectangle_filled</item>
+    </style>
+
+    <style name="App.DayNight.Contrast.MD1" parent="App.DayNight.Contrast">
+        <item name="materialCardStyle">@style/CardViewMD</item>
+        <item name="materialCardBackgroundStyle">@drawable/background_rectangle_filled</item>
+    </style>
+
+    <style name="App.DayNight.RedViolet.MD1" parent="App.DayNight.RedViolet">
+        <item name="materialCardStyle">@style/CardViewMD</item>
+        <item name="materialCardBackgroundStyle">@drawable/background_rectangle_filled</item>
+    </style>
+
+    <style name="App.DayNight.Violet.MD1" parent="App.DayNight.Violet">
+        <item name="materialCardStyle">@style/CardViewMD</item>
+        <item name="materialCardBackgroundStyle">@drawable/background_rectangle_filled</item>
+    </style>
+
+    <style name="App.DayNight.YellowViolet.MD1" parent="App.DayNight.YellowViolet">
+        <item name="materialCardStyle">@style/CardViewMD</item>
+        <item name="materialCardBackgroundStyle">@drawable/background_rectangle_filled</item>
+    </style>
+
+    <style name="App.DayNight.FuxiaNeonYellow.MD1" parent="App.DayNight.FuxiaNeonYellow">
+        <item name="materialCardStyle">@style/CardViewMD</item>
+        <item name="materialCardBackgroundStyle">@drawable/background_rectangle_filled</item>
+    </style>
+
+    <style name="App.DayNight.FuxiaNeonViolet.MD1" parent="App.DayNight.FuxiaNeonViolet">
+        <item name="materialCardStyle">@style/CardViewMD</item>
+        <item name="materialCardBackgroundStyle">@drawable/background_rectangle_filled</item>
+    </style>
+
+    <style name="App.DayNight.NeonYellowIce.MD1" parent="App.DayNight.NeonYellowIce">
+        <item name="materialCardStyle">@style/CardViewMD</item>
+        <item name="materialCardBackgroundStyle">@drawable/background_rectangle_filled</item>
+    </style>
+
+    <style name="App.DayNight.Orange.MD1" parent="App.DayNight.Orange">
+        <item name="materialCardStyle">@style/CardViewMD</item>
+        <item name="materialCardBackgroundStyle">@drawable/background_rectangle_filled</item>
+    </style>
+
+    <style name="App.DayNight.OrangeGray.MD1" parent="App.DayNight.OrangeGray">
+        <item name="materialCardStyle">@style/CardViewMD</item>
+        <item name="materialCardBackgroundStyle">@drawable/background_rectangle_filled</item>
+    </style>
+
+    <style name="App.DayNight.Gray.MD1" parent="App.DayNight.Gray">
+        <item name="materialCardStyle">@style/CardViewMD</item>
+        <item name="materialCardBackgroundStyle">@drawable/background_rectangle_filled</item>
+    </style>
+
+    <style name="App.DayNight.Green.MD1" parent="App.DayNight.Green">
+        <item name="materialCardStyle">@style/CardViewMD</item>
+        <item name="materialCardBackgroundStyle">@drawable/background_rectangle_filled</item>
+    </style>
+
+    <style name="App.DayNight.VioletGray.MD1" parent="App.DayNight.VioletGray">
+        <item name="materialCardStyle">@style/CardViewMD</item>
+        <item name="materialCardBackgroundStyle">@drawable/background_rectangle_filled</item>
+    </style>
+
+    <style name="App.DayNight.PinkGray.MD1" parent="App.DayNight.PinkGray">
+        <item name="materialCardStyle">@style/CardViewMD</item>
+        <item name="materialCardBackgroundStyle">@drawable/background_rectangle_filled</item>
+    </style>
+
+    <style name="App.DayNight.Lineage.MD1" parent="App.DayNight.Lineage">
+        <item name="materialCardStyle">@style/CardViewMD</item>
+        <item name="materialCardBackgroundStyle">@drawable/background_rectangle_filled</item>
+    </style>
+
+    <style name="App.DayNight.Dynamic.MD1" parent="App.DayNight.Dynamic">
+        <item name="materialCardStyle">@style/CardViewMD</item>
+        <item name="materialCardBackgroundStyle">@drawable/background_rectangle_filled</item>
+    </style>
+
+    <style name="Theme.MaterialCardView" parent="Widget.Material3.CardView.Elevated">
+        <item name="cardElevation">1dp</item>
+    </style>
+
+    <style name="Theme.BadgeStyle" parent="Widget.Material3.Badge.AdjustToBounds">
+        <item name="verticalOffsetWithText">@dimen/m3_nav_badge_with_text_vertical_offset</item>
+        <item name="backgroundColor">?colorPrimary</item>
+        <item name="badgeTextColor">?colorOnPrimary</item>
+    </style>
+
+    <style name="Theme.Toolbar.Surface" parent="ThemeOverlay.Material3Expressive.Toolbar.Surface">
+        <!--        <item name="android:tint">?colorOnSurface</item>-->
+        <item name="toolbarNavigationButtonStyle">@style/Toolbar.Button.Navigation.Tinted</item>
+        <item name="actionMenuTextColor">?colorOnSurface</item>
+        <item name="android:textColorPrimary">?colorOnSurface</item>
+        <item name="android:textColorSecondary">?colorOnSurface</item>
+    </style>
+
+    <style name="Toolbar.Button.Navigation.Tinted" parent="Widget.Material3.Toolbar.Button.Navigation">
+        <item name="tint">?colorPrimary</item>
+    </style>
+
+    <style name="Toolbar.Button.Navigation.TintedDark" parent="Widget.Material3.Toolbar.Button.Navigation">
+        <item name="tint">?toolbar_left_icon_color</item>
+    </style>
+
+    <style name="TextAppearance.Toolbar.Title" parent="@style/TextAppearance.Material3.BodySmall">
+        <item name="android:textSize">18sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="Theme.Toolbar.Photo" parent="ThemeOverlay.Material3Expressive.Toolbar.Surface">
+        <item name="toolbarNavigationButtonStyle">@style/Toolbar.Button.Navigation.TintedDark</item>
+        <item name="android:textColor">?android:textColorSecondary</item>
+        <item name="android:textColorPrimary">@android:color/white</item>
+        <item name="actionMenuTextColor">@android:color/white</item>
+        <item name="colorControlNormal">@android:color/white</item>
+    </style>
+
+    <style name="Theme.Toolbar.Video" parent="ThemeOverlay.Material3Expressive.Toolbar.Surface">
+        <item name="toolbarNavigationButtonStyle">@style/Toolbar.Button.Navigation.TintedDark</item>
+        <item name="android:textColor">?android:textColorSecondary</item>
+        <item name="android:textColorPrimary">@android:color/white</item>
+        <item name="actionMenuTextColor">@android:color/white</item>
+        <item name="colorControlNormal">@android:color/white</item>
+    </style>
+
+    <style name="Theme.Tablayout" parent="Widget.Material3.TabLayout">
+        <item name="tabMode">scrollable</item>
+        <item name="enforceTextAppearance">true</item>
+        <item name="tabGravity">start</item>
+        <item name="tabTextAppearance">@style/MineCustomTabText</item>
+    </style>
+
+    <style name="MineCustomTabText" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:textAllCaps">true</item>
+    </style>
+
+    <style name="Theme.FloatingActionButton" parent="Widget.Material3Expressive.FloatingActionButton">
+        <item name="backgroundTint">?colorSurface</item>
+        <item name="tint">?colorSecondary</item>
+    </style>
+
+    <style name="Theme.FloatingActionButtonSecondary" parent="Widget.Material3Expressive.FloatingActionButton">
+        <item name="materialThemeOverlay">
+            @style/ThemeOverlay.Material3Expressive.FloatingActionButton.SecondaryContainer
+        </item>
+        <item name="backgroundTint">?colorSecondary</item>
+        <item name="tint">@color/white</item>
+    </style>
+
+    <style name="Theme.FloatingActionButtonAudio" parent="Widget.Material3Expressive.FloatingActionButton">
+        <item name="backgroundTint">@color/white</item>
+        <item name="tint">?colorSurface</item>
+        <item name="rippleColor">?colorSurface</item>
+    </style>
+
+    <style name="ShapeAppearance.AppTheme.SmallComponent" parent="ShapeAppearance.Material3.SmallComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">12dp</item>
+    </style>
+
+    <style name="ShapeAppearance.AppTheme.MediumComponent" parent="ShapeAppearance.Material3.MediumComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">16dp</item>
+    </style>
+
+    <style name="ShapeAppearance.AppTheme.LargeComponent" parent="ShapeAppearance.Material3.LargeComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">24dp</item>
+    </style>
+
+    <style name="SplashTheme" parent="App.DayNight">
+        <item name="android:colorBackground">@color/white</item>
+        <item name="colorOnBackground">#1E1E1E</item>
+        <item name="colorSurface">@color/white</item>
+        <item name="android:windowBackground">@drawable/background_splash</item>
+    </style>
+
+    <style name="CustomBottomSheetDialog" parent="ThemeOverlay.Material3.DayNight.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/CustomBottomSheet</item>
+    </style>
+
+    <style name="CustomBottomSheet" parent="Widget.Material3.BottomSheet">
+        <item name="shapeAppearanceOverlay">@style/CustomShapeAppearanceBottomSheetDialog</item>
+    </style>
+
+    <style name="CustomShapeAppearanceBottomSheetDialog" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopRight">10dp</item>
+        <item name="cornerSizeTopLeft">10dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+    </style>
+
+    <style name="CardViewMD2" parent="Widget.Material3.CardView.Outlined">
+        <item name="cardCornerRadius">16dp</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="strokeColor">?dividerColor</item>
+    </style>
+
+    <style name="CardViewMD" parent="Widget.Material3.CardView.Elevated">
+        <item name="cardElevation">1dp</item>
+    </style>
+
+    <style name="ShapeAppearance.RoundedPlayerCover" parent="ShapeAppearance.Material3.LargeComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">30dp</item>
+    </style>
+
+    <style name="ShapeAppearance.MediumRoundedPictures" parent="ShapeAppearance.Material3.MediumComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">12dp</item>
+    </style>
+
+    <style name="Widget.MPM.Menu.Material3" parent="Widget.Material3.PopupMenu.Overflow">
+        <item name="android:popupBackground">@drawable/mpm_popup_menu_background</item>
+        <item name="mpm_paddingBottom">0dp</item>
+        <item name="mpm_paddingStart">0dp</item>
+        <item name="mpm_paddingEnd">0dp</item>
+        <item name="mpm_paddingTop">0dp</item>
+    </style>
+
+    <style name="Widget.MPM.Item" parent="">
+        <item name="android:background">?attr/selectableItemBackground</item>
+    </style>
+
+    <style name="App.CrashError" parent="Base.App.DayNight">
+        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.AppTheme.SmallComponent
+        </item>
+        <item name="shapeAppearanceMediumComponent">
+            @style/ShapeAppearance.AppTheme.MediumComponent
+        </item>
+        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.AppTheme.LargeComponent
+        </item>
+
+        <item name="materialCardViewStyle">@style/Theme.MaterialCardView</item>
+        <item name="floatingActionButtonStyle">@style/Theme.FloatingActionButton</item>
+        <item name="materialCardStyle">@style/CardViewMD2</item>
+        <item name="materialCardBackgroundStyle">@drawable/background_rectangle_stroke_filled</item>
+        <item name="android:statusBarColor">?attr/colorPrimary</item>
+        <item name="colorPrimary">#FF4444</item>
+        <item name="colorControlNormal">#FF4460</item>
+        <item name="colorSecondary">#FF9800</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnPrimaryContainer">#450D08</item>
+        <item name="colorOnPrimaryFixed">#450D08</item>
+        <item name="colorOnPrimaryFixedVariant">#773F3F</item>
+        <item name="colorPrimaryContainer">#F3E9E8</item>
+        <item name="colorPrimaryFixed">#F3E9E8</item>
+        <item name="colorPrimaryFixedDim">#ECCFCF</item>
+        <item name="colorPrimaryInverse">#ECCFCF</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorOnSecondaryContainer">#1E1710</item>
+        <item name="colorOnSecondaryFixed">#1E1710</item>
+        <item name="colorOnSecondaryFixedVariant">#4E453B</item>
+        <item name="colorSecondaryContainer">#F4ECDD</item>
+        <item name="colorSecondaryFixed">#F4ECDD</item>
+        <item name="colorSecondaryFixedDim">#D8D0C0</item>
+    </style>
+</resources>

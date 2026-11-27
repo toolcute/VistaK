@@ -1,0 +1,199 @@
+package dev.ragnarok.fenrir.settings
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.core.content.edit
+import de.maxr1998.modernpreferences.PreferenceScreen.Companion.getPreferences
+import dev.ragnarok.fenrir.module.StringHash
+import dev.ragnarok.fenrir.nonNullNoEmpty
+import dev.ragnarok.fenrir.settings.ISettings.ISecuritySettings
+import dev.ragnarok.fenrir.util.Utils.safeCountOf
+import java.security.NoSuchAlgorithmException
+import java.util.Collections
+
+class SecuritySettings internal constructor(context: Context) : ISecuritySettings {
+    private val mPrefs: SharedPreferences =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val mApplication: Context = context.applicationContext
+    private val hiddenPeers: MutableSet<String>
+    private var mPinHash: String?
+    override var showHiddenDialogs = false
+    override fun reloadHiddenDialogSettings() {
+        hiddenPeers.clear()
+        hiddenPeers.addAll(
+            getPreferences(mApplication).getStringSet(
+                KEY_HIDDEN_PEERS,
+                HashSet(1)
+            ) ?: return
+        )
+    }
+
+    override val IsShow_hidden_accounts: Boolean
+        get() = getPreferences(mApplication)
+            .getBoolean("show_hidden_accounts", true)
+
+    private var pinHash: String?
+        get() = mPinHash
+        set(pinHash) {
+            mPinHash = pinHash
+            if (pinHash == null) {
+                mPrefs.edit { remove(KEY_PIN_HASH) }
+            } else {
+                mPrefs.edit { putString(KEY_PIN_HASH, pinHash) }
+            }
+        }
+    override val pinEnterHistory: List<Long>
+        field: MutableList<Long>
+
+    private fun storePinHistory() {
+        val target: MutableSet<String> = HashSet(pinEnterHistory.size)
+        for (value in pinEnterHistory) {
+            target.add(value.toString())
+        }
+        mPrefs.edit { putStringSet(KEY_PIN_ENTER_HISTORY, target) }
+    }
+
+    override fun clearPinHistory() {
+        pinEnterHistory.clear()
+        mPrefs.edit { remove(KEY_PIN_ENTER_HISTORY) }
+    }
+
+    override fun firePinAttemptNow() {
+        val now = System.currentTimeMillis()
+        pinEnterHistory.add(now)
+        if (pinEnterHistory.size > pinHistoryDepth) {
+            pinEnterHistory.removeAt(0)
+        }
+        storePinHistory()
+    }
+
+    override val hasPinHash: Boolean
+        get() = mPinHash.nonNullNoEmpty()
+
+    override val pinHistoryDepthValue: Int
+        get() = pinHistoryDepth
+
+    override val needHideMessagesBodyForNotif: Boolean
+        get() = getPreferences(mApplication)
+            .getBoolean("hide_notif_message_body", false)
+
+    override var isUsePinForSecurity: Boolean
+        get() = hasPinHash && getPreferences(mApplication)
+            .getBoolean(KEY_USE_PIN_FOR_SECURITY, false)
+        set(value) = getPreferences(mApplication).edit {
+            putBoolean(KEY_USE_PIN_FOR_SECURITY, value && hasPinHash)
+        }
+
+    override var isEntranceByFingerprintAllowed: Boolean
+        get() = getPreferences(mApplication).getBoolean("allow_fingerprint", false)
+        set(value) = getPreferences(mApplication).edit {
+            putBoolean("allow_fingerprint", value)
+        }
+
+    override var isUsePinForEntrance: Boolean
+        get() = hasPinHash && getPreferences(mApplication)
+            .getBoolean(KEY_USE_PIN_FOR_ENTRANCE, false)
+        set(value) = getPreferences(mApplication).edit {
+            putBoolean(KEY_USE_PIN_FOR_ENTRANCE, value)
+        }
+
+    override var isDelayedAllow: Boolean
+        get() {
+            if (!getPreferences(mApplication).getBoolean(DELAYED_PIN_FOR_ENTRANCE, false)) {
+                return false
+            }
+            val last = getPreferences(mApplication).getLong(LAST_PIN_ENTERED, -1)
+            if (last <= 0) {
+                return false
+            }
+            val fin = System.currentTimeMillis() - last
+            return fin in 1..600000
+        }
+        set(value) = getPreferences(mApplication).edit {
+            putBoolean(DELAYED_PIN_FOR_ENTRANCE, value)
+        }
+
+    override fun updateLastPinTime() {
+        getPreferences(mApplication).edit {
+            putLong(LAST_PIN_ENTERED, System.currentTimeMillis())
+        }
+    }
+
+    override fun setPin(pin: IntArray?) {
+        pinHash = pin?.let { calculatePinHash(it) }
+    }
+
+    private fun calculatePinHash(values: IntArray): String {
+        val builder = StringBuilder()
+        for (value in values) {
+            builder.append(value)
+        }
+        return calculateHash(builder.toString())
+    }
+
+    override fun isPinValid(values: IntArray): Boolean {
+        val hash = calculatePinHash(values)
+        return hash == pinHash
+    }
+
+    override fun addHiddenDialog(peerId: Long) {
+        hiddenPeers.add(peerId.toString())
+        getPreferences(mApplication).edit {
+            putStringSet(KEY_HIDDEN_PEERS, hiddenPeers)
+        }
+    }
+
+    override fun removeHiddenDialog(peerId: Long) {
+        hiddenPeers.remove(peerId.toString())
+        getPreferences(mApplication).edit {
+            putStringSet(KEY_HIDDEN_PEERS, hiddenPeers)
+        }
+    }
+
+    override val hasHiddenDialogs: Boolean
+        get() = hiddenPeers.isNotEmpty()
+
+    override fun isHiddenDialog(peerId: Long): Boolean {
+        return hiddenPeers.contains(peerId.toString())
+    }
+
+    companion object {
+        const val KEY_USE_PIN_FOR_SECURITY = "use_pin_for_security"
+        const val KEY_CHANGE_PIN = "change_pin"
+        private const val PREFS_NAME = "security_prefs"
+        private const val KEY_PIN_HASH = "app_pin"
+        private const val KEY_PIN_ENTER_HISTORY = "pin_enter_history"
+        const val KEY_USE_PIN_FOR_ENTRANCE = "use_pin_for_entrance"
+        const val DELAYED_PIN_FOR_ENTRANCE = "delayed_pin_for_entrance"
+        private const val LAST_PIN_ENTERED = "last_pin_entered"
+        private const val KEY_HIDDEN_PEERS = "hidden_peers"
+        private const val pinHistoryDepth = 3
+
+        internal fun extractPinEnterHistory(preferences: SharedPreferences): ArrayList<Long> {
+            val set = preferences.getStringSet(KEY_PIN_ENTER_HISTORY, null)
+            val result = ArrayList<Long>(safeCountOf(set))
+            if (set != null) {
+                for ((index, value) in set.withIndex()) {
+                    result.add(index, value.toLong())
+                }
+            }
+            result.sort()
+            return result
+        }
+
+        internal fun calculateHash(value: String): String {
+            return try {
+                StringHash.calculateSha1(value)
+            } catch (_: NoSuchAlgorithmException) {
+                throw IllegalStateException()
+            }
+        }
+    }
+
+    init {
+        mPinHash = mPrefs.getString(KEY_PIN_HASH, null)
+        pinEnterHistory = extractPinEnterHistory(mPrefs)
+        hiddenPeers = Collections.synchronizedSet(HashSet(1))
+        reloadHiddenDialogSettings()
+    }
+}

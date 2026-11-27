@@ -1,0 +1,114 @@
+package dev.ragnarok.filegallery.activity.crash
+
+import android.annotation.SuppressLint
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.os.Bundle
+import android.util.TypedValue
+import android.view.View
+import android.widget.ImageView
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import dev.ragnarok.filegallery.Extra
+import dev.ragnarok.filegallery.R
+import dev.ragnarok.filegallery.activity.slidr.Slidr
+import dev.ragnarok.filegallery.activity.slidr.model.SlidrConfig
+import dev.ragnarok.filegallery.activity.slidr.model.SlidrListener
+import dev.ragnarok.filegallery.settings.CurrentTheme
+import dev.ragnarok.filegallery.util.Utils
+import dev.ragnarok.filegallery.util.toast.CustomToast
+import kotlin.math.max
+
+class DefaultErrorActivity : AppCompatActivity() {
+    @SuppressLint("PrivateResource")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(R.style.App_CrashError)
+        super.onCreate(savedInstanceState)
+        Slidr.attach(
+            this,
+            SlidrConfig.Builder().scrimColor(CurrentTheme.getColorBackground(this))
+                .listener(object : SlidrListener {
+                    override fun onSlideStateChanged(state: Int) {
+                    }
+
+                    override fun onSlideChange(percent: Float) {
+                    }
+
+                    override fun onSlideOpened() {
+                    }
+
+                    override fun onSlideClosed(): Boolean {
+                        CrashUtils.closeApplication(this@DefaultErrorActivity)
+                        return true
+                    }
+                }).build()
+        )
+        setContentView(R.layout.activity_crash_error)
+
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.item_root)) { v, windowInsets ->
+            val insets =
+                windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val imeFixedBottom =
+                if (windowInsets.isVisible(WindowInsetsCompat.Type.ime())) max(
+                    windowInsets.getInsets(
+                        WindowInsetsCompat.Type.ime()
+                    ).bottom, insets.bottom
+                ) else insets.bottom
+            v.setPadding(
+                insets.left, insets.top,
+                insets.right,
+                imeFixedBottom
+            )
+            WindowInsetsCompat.CONSUMED
+        }
+
+        Utils.applyEdgeToEdgeActivity(this)
+
+        findViewById<MaterialButton>(R.id.crash_error_activity_restart_button).setOnClickListener {
+            CrashUtils.restartApplication(
+                this
+            )
+        }
+
+        if (intent.getBooleanExtra(Extra.IS_OUT_OF_MEMORY, false)) {
+            findViewById<MaterialButton>(R.id.crash_error_activity_more_info_button).visibility =
+                View.GONE
+            findViewById<ImageView>(R.id.crash_error_activity_bag).visibility = View.GONE
+            findViewById<TextView>(R.id.crash_error_activity_throwable).setText(R.string.crash_error_activity_out_of_memory)
+        }
+
+        findViewById<MaterialButton>(R.id.crash_error_activity_more_info_button).setOnClickListener {
+            val dialog = MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.crash_error_activity_error_details_title)
+                .setMessage(CrashUtils.getAllErrorDetailsFromIntent(this, intent))
+                .setPositiveButton(R.string.crash_error_activity_error_details_close, null)
+                .setNeutralButton(
+                    R.string.crash_error_activity_error_details_copy
+                ) { _, _ -> copyErrorToClipboard() }
+                .show()
+            val textView = dialog.findViewById<TextView>(android.R.id.message)
+            textView?.setTextSize(
+                TypedValue.COMPLEX_UNIT_PX,
+                resources.getDimension(R.dimen.crash_error_activity_error_details_text_size)
+            )
+        }
+    }
+
+    private fun copyErrorToClipboard() {
+        val errorInformation = CrashUtils.getAllErrorDetailsFromIntent(this, intent)
+        val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager?
+        if (clipboard != null) {
+            val clip = ClipData.newPlainText(
+                getString(R.string.crash_error_activity_error_details_clipboard_label),
+                errorInformation
+            )
+            clipboard.setPrimaryClip(clip)
+            CustomToast.createCustomToast(this, null)
+                ?.showToastInfo(R.string.crash_error_activity_error_details_copied)
+        }
+    }
+}

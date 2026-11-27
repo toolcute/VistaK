@@ -1,0 +1,117 @@
+package dev.ragnarok.fenrir.fragment.messages.chat
+
+import android.net.Uri
+import androidx.annotation.StringRes
+import dev.ragnarok.fenrir.fragment.base.core.IErrorView
+import dev.ragnarok.fenrir.fragment.base.core.IToastView
+import dev.ragnarok.fenrir.fragment.messages.IBasicMessageListView
+import dev.ragnarok.fenrir.model.AttachmentEntry
+import dev.ragnarok.fenrir.model.Keyboard
+import dev.ragnarok.fenrir.model.LoadMoreState
+import dev.ragnarok.fenrir.model.Message
+import dev.ragnarok.fenrir.model.ModelsBundle
+import dev.ragnarok.fenrir.model.Owner
+import dev.ragnarok.fenrir.model.Peer
+import dev.ragnarok.fenrir.model.Sticker
+import dev.ragnarok.fenrir.model.TypingMessageOrUploadingInConversation
+import dev.ragnarok.fenrir.upload.UploadDestination
+
+interface IChatView : IBasicMessageListView, IErrorView, IToastView {
+    fun setupLoadUpHeaderState(@LoadMoreState state: Int)
+    fun displayDraftMessageAttachmentsCount(count: Int)
+    fun displayDraftMessageText(text: String?)
+    fun appendMessageText(text: String?)
+    fun displayToolbarTitle(text: String?)
+    fun displayToolbarAvatar(peer: Peer?)
+    fun displayToolbarSubtitle(text: String?)
+    fun displayTypingMessageOrUploading(typingMessageOrUploadingInConversation: TypingMessageOrUploadingInConversation)
+    fun hideTypingMessageOrUploading()
+    fun displayTypingMessageOrUploading(owner: Owner, count: Int, action: Int)
+    fun requestRecordPermissions()
+    fun displayRecordingDuration(time: Long)
+    fun doCloseAfterSend()
+    fun scrollToUnread(position: Int, loading: Boolean)
+
+    fun setupPrimaryButtonAsEditing(canSave: Boolean)
+    fun setupPrimaryButtonAsRecording()
+    fun setupPrimaryButtonAsRegular(canSend: Boolean, canStartRecording: Boolean)
+
+    fun displayPinnedMessage(pinned: Message?, canChange: Boolean)
+    fun hideInputView()
+
+    fun goToMessageAttachmentsEditor(
+        accountId: Long, messageOwnerId: Long, destination: UploadDestination,
+        text: String?, attachments: ModelsBundle?, isGroupChat: Boolean
+    )
+
+    fun showErrorSendDialog(message: Message)
+
+    fun configOptionMenu(
+        canLeaveChat: Boolean,
+        canChangeTitle: Boolean,
+        canShowMembers: Boolean,
+        chronoVisible: Boolean,
+        profileVisible: Boolean,
+        inviteLink: Boolean
+    )
+
+    fun goToSearchMessage(accountId: Long, peer: Peer)
+    fun showImageSizeSelectDialog(streams: List<Uri>)
+
+    fun resetUploadImages()
+    fun resetInputAttachments()
+    fun notifyChatResume(accountId: Long, peerId: Long, title: String?, image: String?)
+    fun goToConversationAttachments(accountId: Long, peerId: Long)
+    fun goToChatMembers(accountId: Long, chatId: Long)
+    fun showChatMembers(accountId: Long, chatId: Long)
+    fun showChatTitleChangeDialog(initialValue: String?)
+    fun showUserWall(accountId: Long, peerId: Long)
+    fun forwardMessagesToAnotherConversation(messages: ArrayList<Message>, accountId: Long)
+    fun displayForwardTypeSelectDialog(messages: ArrayList<Message>)
+    fun setEmptyTextVisible(visible: Boolean)
+    fun setupRecordPauseButton(isRecording: Boolean)
+    fun showEditAttachmentsDialog(attachments: MutableList<AttachmentEntry>, isGroupChat: Boolean)
+
+    fun displayEditingMessage(message: Message?)
+
+    fun notifyEditAttachmentChanged(index: Int)
+    fun notifyEditAttachmentRemoved(index: Int)
+    fun startImagesSelection(accountId: Long, ownerId: Long)
+    fun notifyEditAttachmentsAdded(position: Int, size: Int)
+    fun notifyEditUploadProgressUpdate(id: Int, progress: Int)
+    fun startVideoSelection(accountId: Long, ownerId: Long)
+    fun startAudioSelection(accountId: Long)
+    fun startDocSelection(accountId: Long)
+    fun startCamera(fileUri: Uri)
+    fun showDeleteForAllDialog(
+        removeAllIds: ArrayList<Message>,
+        editRemoveAllIds: ArrayList<Message>
+    )
+
+    fun scrollTo(position: Int)
+    fun showSnackbar(@StringRes res: Int, isLong: Boolean)
+    fun goToMessagesLookup(accountId: Long, peerId: Long, cmId: Int, message: Message)
+    fun goToUnreadMessages(
+        accountId: Long,
+        cmId: Int,
+        incoming: Int,
+        outgoing: Int,
+        unreadCount: Int,
+        peer: Peer
+    )
+
+    fun convertToKeyboard(keyboard: Keyboard?)
+
+    fun updateStickers(items: List<Sticker>)
+    fun copyToClipBoard(link: String)
+
+    fun openPollCreationWindow(accountId: Long, ownerId: Long)
+
+    fun setupKeepScreenOn(keep: Boolean)
+    fun showReactedPeers(
+        accountId: Long,
+        reactionId: Int?,
+        cmId: Int,
+        peerId: Long
+    )
+}

@@ -1,0 +1,57 @@
+package dev.ragnarok.fenrir.push
+
+import android.content.Context
+import android.graphics.Bitmap
+import dev.ragnarok.fenrir.R
+import dev.ragnarok.fenrir.domain.FetchMode
+import dev.ragnarok.fenrir.domain.Repository.messages
+import dev.ragnarok.fenrir.model.Peer
+import dev.ragnarok.fenrir.model.PeerType
+import dev.ragnarok.fenrir.push.NotificationUtils.loadRoundedImageRx
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flatMapConcat
+import kotlinx.coroutines.flow.map
+
+object ChatEntryFetcher {
+    fun getRx(context: Context, accountId: Long, peerId: Long): Flow<DialogInfo> {
+        val app = context.applicationContext
+        when (Peer.getType(peerId)) {
+            PeerType.USER, PeerType.GROUP -> {
+                val ownerId = Peer.toOwnerId(peerId)
+                return OwnerInfo.getRx(app, accountId, ownerId)
+                    .map { info ->
+                        val owner = info.owner
+                        val response = DialogInfo()
+                        response.title = owner.fullName
+                        response.img = owner.maxSquareAvatar
+                        response.icon = info.avatar
+                        response
+                    }
+            }
+
+            PeerType.CHAT, PeerType.CONTACT -> return messages
+                .getConversationById(accountId, peerId, FetchMode.ANY)
+                .flatMapConcat { chat ->
+                    loadRoundedImageRx(app, chat.imageUrl, R.drawable.ic_group_chat)
+                        .catch {
+                            emit(null)
+                        }
+                        .map {
+                            val response = DialogInfo()
+                            response.title = chat.getDisplayTitle()
+                            response.img = chat.imageUrl
+                            response.icon = it
+                            response
+                        }
+                }
+        }
+        throw UnsupportedOperationException()
+    }
+
+    class DialogInfo {
+        var title: String? = null
+        var img: String? = null
+        var icon: Bitmap? = null
+    }
+}

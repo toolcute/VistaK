@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="ImageEditTheme" parent="Theme.Material3Expressive.Dark.NoActionBar">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="colorPrimary">#A4C9FF</item>
+        <item name="colorControlNormal">#C4C6CF</item>
+        <item name="colorSecondary">#BCC7DB</item>
+        <item name="colorOnPrimary">#0E1C2E</item>
+        <item name="colorOnPrimaryContainer">#E9EBF0</item>
+        <item name="colorOnPrimaryFixed">#000C21</item>
+        <item name="colorOnPrimaryFixedVariant">#213042</item>
+        <item name="colorPrimaryContainer">#213042</item>
+        <item name="colorPrimaryFixed">#E9EBF0</item>
+        <item name="colorPrimaryFixedDim">#CDD7E5</item>
+        <item name="colorPrimaryInverse">#3A495B</item>
+        <item name="colorOnSecondary">#0C0D0E</item>
+        <item name="colorOnSecondaryContainer">#E1E2E4</item>
+        <item name="colorOnSecondaryFixed">#040505</item>
+        <item name="colorOnSecondaryFixedVariant">#191A1B</item>
+        <item name="colorSecondaryContainer">#191A1B</item>
+        <item name="colorSecondaryFixed">#E1E2E4</item>
+        <item name="colorSecondaryFixedDim">#AFB0B2</item>
+    </style>
+
+    <style name="ImageTextDialog" parent="Theme.Material3Expressive.Dark.Dialog">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowSoftInputMode">stateAlwaysVisible|adjustResize</item>
+        <item name="android:windowFrame">@null</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.8</item>
+        <item name="android:windowAnimationStyle">@style/ImageDialogAnimation</item>
+        <item name="colorPrimary">#A4C9FF</item>
+        <item name="colorControlNormal">#C4C6CF</item>
+        <item name="colorSecondary">#BCC7DB</item>
+        <item name="colorOnPrimary">#0E1C2E</item>
+        <item name="colorOnPrimaryContainer">#E9EBF0</item>
+        <item name="colorOnPrimaryFixed">#000C21</item>
+        <item name="colorOnPrimaryFixedVariant">#213042</item>
+        <item name="colorPrimaryContainer">#213042</item>
+        <item name="colorPrimaryFixed">#E9EBF0</item>
+        <item name="colorPrimaryFixedDim">#CDD7E5</item>
+        <item name="colorPrimaryInverse">#3A495B</item>
+        <item name="colorOnSecondary">#0C0D0E</item>
+        <item name="colorOnSecondaryContainer">#E1E2E4</item>
+        <item name="colorOnSecondaryFixed">#040505</item>
+        <item name="colorOnSecondaryFixedVariant">#191A1B</item>
+        <item name="colorSecondaryContainer">#191A1B</item>
+        <item name="colorSecondaryFixed">#E1E2E4</item>
+        <item name="colorSecondaryFixedDim">#AFB0B2</item>
+    </style>
+
+    <style name="ImageDialogAnimation" parent="android:Animation.Dialog">
+        <item name="android:windowEnterAnimation">@anim/image_dialog_enter</item>
+        <item name="android:windowExitAnimation">@anim/image_dialog_exit</item>
+
+    </style>
+
+    <style name="ucrop_ImageViewWidgetIcon">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_gravity">center</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:duplicateParentState">true</item>
+    </style>
+
+    <style name="ucrop_WrapperIconState">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="background">?attr/selectableItemBackground</item>
+        <item name="android:clickable">true</item>
+        <item name="android:gravity">center</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <style name="ucrop_WrapperRotateButton">
+        <item name="android:layout_width">@dimen/ucrop_size_wrapper_rotate_button</item>
+        <item name="android:layout_height">@dimen/ucrop_size_wrapper_rotate_button</item>
+        <item name="background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:clickable">true</item>
+    </style>
+
+    <style name="ucrop_TextViewCropAspectRatio">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">@dimen/ucrop_height_crop_aspect_ratio_text</item>
+        <item name="android:layout_gravity">center</item>
+        <item name="android:duplicateParentState">true</item>
+        <item name="android:textColor">@color/ucrop_scale_text_view_selector</item>
+    </style>
+
+    <style name="ucrop_TextViewWidgetText">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_centerHorizontal">true</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/ucrop_color_widget_text</item>
+        <item name="android:layout_marginTop">@dimen/ucrop_margin_top_widget_text</item>
+        <item name="android:textSize">@dimen/ucrop_text_size_widget_text</item>
+    </style>
+
+    <style name="ucrop_TextViewWidget">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_centerHorizontal">true</item>
+        <item name="android:layout_marginTop">@dimen/ucrop_margin_top_controls_text</item>
+        <item name="android:textColor">@color/ucrop_color_widget_active</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">@dimen/ucrop_text_size_controls_text</item>
+    </style>
+</resources>

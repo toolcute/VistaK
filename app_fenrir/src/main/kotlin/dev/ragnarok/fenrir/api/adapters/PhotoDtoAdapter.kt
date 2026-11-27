@@ -1,0 +1,108 @@
+package dev.ragnarok.fenrir.api.adapters
+
+import dev.ragnarok.fenrir.api.model.CommentsDto
+import dev.ragnarok.fenrir.api.model.PhotoSizeDto
+import dev.ragnarok.fenrir.api.model.VKApiPhoto
+import dev.ragnarok.fenrir.kJson
+import dev.ragnarok.fenrir.nonNullNoEmpty
+import dev.ragnarok.fenrir.orZero
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+
+class PhotoDtoAdapter : AbsDtoAdapter<VKApiPhoto>("VKApiPhoto") {
+    @Throws(Exception::class)
+    override fun deserialize(
+        json: JsonElement
+    ): VKApiPhoto {
+        if (!checkObject(json)) {
+            throw Exception("$TAG error parse object")
+        }
+        val photo = VKApiPhoto()
+        val root = json.jsonObject
+        photo.id = optInt(root, "id")
+        photo.album_id = optInt(root, "album_id")
+        photo.date = optLong(root, "date")
+        photo.height = optInt(root, "height")
+        photo.width = optInt(root, "width")
+        photo.owner_id = optLong(root, "owner_id")
+        photo.text = optString(root, "text")
+        photo.access_key = optString(root, "access_key")
+        if (hasObject(root, "likes")) {
+            val likesRoot = root["likes"]?.jsonObject
+            photo.likes = optInt(likesRoot, "count")
+            photo.user_likes = optBoolean(likesRoot, "user_likes")
+        }
+        if (hasObject(root, "comments")) {
+            photo.comments = root["comments"]?.let {
+                kJson.decodeFromJsonElement(CommentsDto.serializer(), it)
+            }
+        }
+        if (hasObject(root, "tags")) {
+            val tagsRoot = root["tags"]?.jsonObject
+            photo.tags = optInt(tagsRoot, "count")
+        }
+        if (hasObject(root, "reposts")) {
+            val repostsRoot = root["reposts"]?.jsonObject
+            photo.reposts = optInt(repostsRoot, "count")
+        }
+        photo.can_comment = optBoolean(root, "can_comment")
+        photo.post_id = optInt(root, "post_id")
+        if (hasArray(root, "sizes")) {
+            val sizesArray = root["sizes"]?.jsonArray
+            photo.sizes = ArrayList(sizesArray?.size.orZero())
+            for (i in 0 until sizesArray?.size.orZero()) {
+                if (!checkObject(sizesArray?.get(i))) {
+                    continue
+                }
+                val photoSizeDto: PhotoSizeDto =
+                    kJson.decodeFromJsonElement(
+                        PhotoSizeDto.serializer(),
+                        sizesArray[i]
+                    )
+                photo.sizes?.add(photoSizeDto)
+                when (photoSizeDto.type) {
+                    PhotoSizeDto.Type.O, PhotoSizeDto.Type.P, PhotoSizeDto.Type.Q, PhotoSizeDto.Type.R -> continue
+                    else -> {
+                        if (photo.width > photoSizeDto.width && photo.height > photoSizeDto.height) {
+                            continue
+                        }
+                        photo.width = photoSizeDto.width
+                        photo.height = photoSizeDto.height
+                    }
+                }
+            }
+        }
+        if (hasObject(root, "orig_photo")) {
+            val origPhotoRoot = root["orig_photo"]
+            if (checkObject(origPhotoRoot)) {
+                val photoSizeDto: PhotoSizeDto =
+                    kJson.decodeFromJsonElement(
+                        PhotoSizeDto.serializer(),
+                        origPhotoRoot
+                    )
+                val url = photoSizeDto.url
+                val src = photoSizeDto.src
+                if (url.nonNullNoEmpty() || src.nonNullNoEmpty()) {
+                    if (photo.width < photoSizeDto.width || photo.height < photoSizeDto.height) {
+                        photo.width = photoSizeDto.width
+                        photo.height = photoSizeDto.height
+                    }
+                    for (i in photo.sizes.orEmpty()) {
+                        if (i.type == "base") {
+                            i.url = url
+                            i.width = photoSizeDto.width
+                            i.height = photoSizeDto.height
+                            i.src = src
+                        }
+                    }
+                }
+            }
+        }
+        return photo
+    }
+
+    companion object {
+        private val TAG = PhotoDtoAdapter::class.simpleName.orEmpty()
+    }
+}

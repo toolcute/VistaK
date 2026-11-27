@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_gravity="center"
+    android:gravity="center"
+    android:orientation="horizontal"
+    android:padding="8dp">
+
+    <FrameLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_margin="10dp">
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/circle_avatar"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:contentDescription="@null" />
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/circle_avatar_selected"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="bottom|end"
+            android:background="@drawable/circle_back"
+            android:contentDescription="@null"
+            android:src="@drawable/check" />
+    </FrameLayout>
+
+    <FrameLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_margin="10dp">
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/oval_avatar"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:contentDescription="@null" />
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/oval_avatar_selected"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="bottom|end"
+            android:background="@drawable/circle_back"
+            android:contentDescription="@null"
+            android:src="@drawable/check" />
+    </FrameLayout>
+
+    <FrameLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_margin="10dp">
+
+        <dev.ragnarok.fenrir.vistak.VistaCookieImageView
+            android:id="@+id/cookie_avatar"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:contentDescription="@null"
+            app:vistaCookieSides="7"
+            app:vistaCookieStrokeColor="?colorPrimary"
+            app:vistaCookieStrokeWidth="2dp" />
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/cookie_avatar_selected"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="bottom|end"
+            android:background="@drawable/circle_back"
+            android:contentDescription="@null"
+            android:src="@drawable/check" />
+    </FrameLayout>
+</LinearLayout>

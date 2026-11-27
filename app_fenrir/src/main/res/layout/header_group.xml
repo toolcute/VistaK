@@ -1,0 +1,624 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <dev.ragnarok.fenrir.view.natives.animation.ThorVGLottieView
+        android:id="@+id/pagan_symbol"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        app:loopAnimation="true" />
+
+    <include
+        android:id="@+id/runes_container"
+        layout="@layout/runes_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/card_margin_horizontal"
+        android:layout_marginTop="@dimen/card_margin_horizontal"
+        android:layout_marginEnd="@dimen/card_margin_horizontal" />
+
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/card_view"
+        style="@style/Vista.ProfileCard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="12dp"
+        android:foreground="?android:attr/selectableItemBackground"
+        tools:ignore="UnusedAttribute">
+
+        <LinearLayout
+            android:id="@+id/cover"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <FrameLayout
+                    android:id="@+id/header_group_avatar_root"
+                    android:layout_width="@dimen/avatar_size_big"
+                    android:layout_height="@dimen/avatar_size_big">
+
+                    <dev.ragnarok.fenrir.vistak.VistaCookieImageView
+                        android:id="@+id/header_group_avatar"
+                        android:layout_width="100dp"
+                        android:layout_height="100dp"
+                        android:contentDescription="@null"
+                        android:padding="3dp"
+                        app:vistaCookieInnerRadius="0.80"
+                        app:vistaCookieRounding="0.62"
+                        app:vistaCookieSides="9"
+                        app:vistaCookieStrokeColor="?colorPrimary"
+                        app:vistaCookieStrokeWidth="2dp" />
+
+                    <dev.ragnarok.fenrir.view.natives.animation.ThorVGLottieView
+                        android:id="@+id/donated_anim"
+                        android:layout_width="@dimen/avatar_size_big"
+                        android:layout_height="@dimen/avatar_size_big"
+                        android:visibility="gone" />
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/item_verified"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_gravity="top|end"
+                        android:layout_marginStart="4dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/sel_button_round_5_white"
+                        android:backgroundTint="#009900"
+                        android:backgroundTintMode="add"
+                        android:contentDescription="@null"
+                        android:padding="4dp"
+                        android:src="@drawable/verified"
+                        android:visibility="gone"
+                        app:tint="?white_color_contrast_fix" />
+
+                    <dev.ragnarok.fenrir.view.natives.animation.ThorVGLottieView
+                        android:id="@+id/item_blacklisted"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_gravity="end|bottom"
+                        android:layout_marginStart="4dp"
+                        android:layout_marginBottom="4dp"
+                        android:contentDescription="@null"
+                        android:visibility="gone"
+                        app:loopAnimation="true"
+                        tools:src="@drawable/audio_died" />
+
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:orientation="vertical">
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/header_group_name"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="end"
+                        android:maxLines="3"
+                        android:textAppearance="@style/ProfileText" />
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/header_group_id"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:gravity="end"
+                        android:maxLines="2"
+                        android:textAppearance="@style/TextAppearance.Material3.BodyMedium" />
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal">
+
+                        <androidx.appcompat.widget.AppCompatImageView
+                            android:id="@+id/fragment_group_audio"
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:layout_gravity="center_vertical"
+                            android:contentDescription="@null"
+                            android:src="@drawable/song"
+                            android:visibility="gone"
+                            app:tint="?colorOnSurface" />
+
+                        <dev.ragnarok.fenrir.view.LinkHelperTextView
+                            android:id="@+id/header_group_status"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:gravity="end"
+                            android:maxLines="6"
+                            android:stateListAnimator="@animator/clicked"
+                            android:textAppearance="@style/ProfileSubText"
+                            android:visibility="visible" />
+
+                    </LinearLayout>
+
+                </LinearLayout>
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginEnd="8dp"
+                android:baselineAligned="false"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialSplitButton
+                    style="@style/MySplitButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/header_group_primary_button"
+                        style="@style/MyOutlinedHeaderButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:insetTop="3dp"
+                        android:insetBottom="3dp"
+                        android:maxLines="1"
+                        android:textSize="12sp"
+                        tools:text="Primary" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/header_group_btn_message"
+                        style="?attr/materialSplitButtonIconFilledStyle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:insetTop="3dp"
+                        android:insetBottom="3dp"
+                        android:minWidth="56dp"
+                        app:icon="@drawable/email" />
+
+                </com.google.android.material.button.MaterialSplitButton>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/header_group_secondary_button"
+                    style="@style/MyOutlinedButtonAllCaps"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:ellipsize="end"
+                    android:insetTop="3dp"
+                    android:insetBottom="3dp"
+                    android:maxLines="1"
+                    android:textSize="12sp"
+                    app:backgroundTint="@color/button_profile_tint"
+                    tools:text="Secondary" />
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </com.google.android.material.card.MaterialCardView>
+
+    <HorizontalScrollView
+        android:id="@+id/horiz_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/card_margin_horizontal"
+        android:layout_marginTop="@dimen/card_margin"
+        android:layout_marginEnd="@dimen/card_margin_horizontal"
+        android:layout_marginBottom="@dimen/card_margin_horizontal"
+        android:background="?materialCardBackgroundStyle">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_margin="1dp"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/header_group_members_container"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="8dp"
+                android:stateListAnimator="@animator/clicked">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/header_group_bmembers"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/ProfileText" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="@string/counter_followers"
+                    android:textAppearance="@style/ProfileSubText" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/header_group_topics_container"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="8dp"
+                android:stateListAnimator="@animator/clicked">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/header_group_btopics"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+
+                    android:textAppearance="@style/ProfileText" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+
+                    android:gravity="center"
+                    android:text="@string/counter_topics"
+                    android:textAppearance="@style/ProfileSubText" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/header_group_chats_container"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="8dp"
+                android:stateListAnimator="@animator/clicked">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/header_group_bchats"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+
+                    android:textAppearance="@style/ProfileText" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+
+                    android:gravity="center"
+                    android:text="@string/counter_chats"
+                    android:textAppearance="@style/ProfileSubText" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/header_group_articles_container"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="8dp"
+                android:stateListAnimator="@animator/clicked">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/header_group_barticles"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+
+                    android:textAppearance="@style/ProfileText" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+
+                    android:gravity="center"
+                    android:text="@string/counter_articles"
+                    android:textAppearance="@style/ProfileSubText" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/header_group_photos_container"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="8dp"
+                android:stateListAnimator="@animator/clicked">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/header_group_bphotos"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+
+                    android:textAppearance="@style/ProfileText" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+
+                    android:gravity="center"
+                    android:text="@string/counter_photos"
+                    android:textAppearance="@style/ProfileSubText" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/header_group_videos_container"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="8dp"
+                android:stateListAnimator="@animator/clicked">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/header_group_bvideos"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+
+                    android:textAppearance="@style/ProfileText" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+
+                    android:gravity="center"
+                    android:text="@string/counter_videos"
+                    android:textAppearance="@style/ProfileSubText" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/header_group_audios_container"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="8dp"
+                android:stateListAnimator="@animator/clicked">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/header_group_baudios"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+
+                    android:textAppearance="@style/ProfileText" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+
+                    android:gravity="center"
+                    android:text="@string/counter_audios"
+                    android:textAppearance="@style/ProfileSubText" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/header_group_documents_container"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="8dp"
+                android:stateListAnimator="@animator/clicked">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/header_group_bdocuments"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+
+                    android:textAppearance="@style/ProfileText" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+
+                    android:gravity="center"
+                    android:text="@string/counter_documents"
+                    android:textAppearance="@style/ProfileSubText" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/header_group_products_container"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="8dp"
+                android:stateListAnimator="@animator/clicked">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/header_group_bproducts"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/ProfileText" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+
+                    android:gravity="center"
+                    android:text="@string/counter_markets"
+                    android:textAppearance="@style/ProfileSubText" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/header_group_products_services_container"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="8dp"
+                android:stateListAnimator="@animator/clicked">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/header_group_bservices_products"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/ProfileText" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+
+                    android:gravity="center"
+                    android:text="@string/counter_markets_services"
+                    android:textAppearance="@style/ProfileSubText" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/header_group_narratives_container"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="8dp"
+                android:stateListAnimator="@animator/clicked">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/header_group_bnarratives"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/ProfileText" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+
+                    android:gravity="center"
+                    android:text="@string/counter_narratives"
+                    android:textAppearance="@style/ProfileSubText" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/header_group_clips_container"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="8dp"
+                android:stateListAnimator="@animator/clicked">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/header_group_bclips"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/ProfileText" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+
+                    android:gravity="center"
+                    android:text="@string/counter_clips"
+                    android:textAppearance="@style/ProfileSubText" />
+
+            </LinearLayout>
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/header_group_contacts_container"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:gravity="bottom"
+                android:padding="8dp"
+                android:stateListAnimator="@animator/clicked"
+                android:text="@string/community_managers_contacts"
+                android:textAppearance="@style/ProfileSubText"
+                app:drawableTint="?android:attr/textColorPrimary"
+                app:drawableTopCompat="@drawable/account_circle" />
+
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/header_group_links_container"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:gravity="bottom"
+                android:padding="8dp"
+                android:stateListAnimator="@animator/clicked"
+                android:text="@string/links"
+                android:textAppearance="@style/ProfileSubText"
+                app:drawableTint="?android:attr/textColorPrimary"
+                app:drawableTopCompat="@drawable/share" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/header_group_about_container"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:gravity="bottom"
+                android:padding="8dp"
+                android:stateListAnimator="@animator/clicked"
+                android:text="@string/description_hint"
+                android:textAppearance="@style/ProfileSubText"
+                app:drawableTint="?android:attr/textColorPrimary"
+                app:drawableTopCompat="@drawable/about_writed" />
+
+        </LinearLayout>
+
+    </HorizontalScrollView>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/post_filter_recyclerview"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:scrollbars="none" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/menu_recyclerview"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:scrollbars="none"
+        android:visibility="gone" />
+
+</LinearLayout>
+

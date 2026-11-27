@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="neutral">#E0E0E0</color>
+
+    <!-- VistaK / Material 3 deep warm surfaces -->
+    <color name="vista_background">#171210</color>
+    <color name="vista_surface">#171210</color>
+    <color name="vista_surface_lowest">#0E0B0A</color>
+    <color name="vista_surface_low">#211A17</color>
+    <color name="vista_surface_container">#251D1A</color>
+    <color name="vista_surface_high">#302622</color>
+    <color name="vista_surface_highest">#3B302C</color>
+    <color name="vista_surface_variant">#302622</color>
+    <color name="vista_on_surface">#EDE0DB</color>
+    <color name="vista_on_surface_variant">#D8C2B9</color>
+    <color name="vista_outline">#A08C85</color>
+    <color name="vista_outline_variant">#52443F</color>
+    <color name="vista_inverse_surface">#EDE0DB</color>
+    <color name="vista_inverse_on_surface">#392E2A</color>
+</resources>

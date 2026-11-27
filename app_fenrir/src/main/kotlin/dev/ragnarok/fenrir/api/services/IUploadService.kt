@@ -1,0 +1,95 @@
+package dev.ragnarok.fenrir.api.services
+
+import dev.ragnarok.fenrir.api.model.VKApiJsonString
+import dev.ragnarok.fenrir.api.model.response.BaseResponse
+import dev.ragnarok.fenrir.api.model.response.CustomResponse
+import dev.ragnarok.fenrir.api.model.upload.UploadAudioDto
+import dev.ragnarok.fenrir.api.model.upload.UploadChatPhotoDto
+import dev.ragnarok.fenrir.api.model.upload.UploadDocDto
+import dev.ragnarok.fenrir.api.model.upload.UploadStoryDto
+import dev.ragnarok.fenrir.api.model.upload.UploadVideoDto
+import dev.ragnarok.fenrir.api.rest.IServiceRest
+import kotlinx.coroutines.flow.Flow
+import okhttp3.MultipartBody
+
+class IUploadService : IServiceRest() {
+    fun uploadDocumentRx(server: String, file: MultipartBody.Part): Flow<UploadDocDto> {
+        return rest.doMultipartFormFullUrl(server, file, UploadDocDto.serializer())
+    }
+
+    fun uploadAudioMessageRx(server: String, file: MultipartBody.Part): Flow<VKApiJsonString> {
+        return rest.doMultipartFormFullUrl(server, file, VKApiJsonString.serializer())
+    }
+
+    fun uploadAudioRx(server: String, file: MultipartBody.Part): Flow<UploadAudioDto> {
+        return rest.doMultipartFormFullUrl(server, file, UploadAudioDto.serializer())
+    }
+
+    fun remotePlayAudioRx(
+        server: String,
+        file: MultipartBody.Part
+    ): Flow<BaseResponse<Int>> {
+        return rest.doMultipartFormFullUrl(server, file, baseInt)
+    }
+
+    fun uploadStoryPhotoRx(
+        server: String,
+        file: MultipartBody.Part
+    ): Flow<VKApiJsonString> {
+        return rest.doMultipartFormFullUrl(
+            server,
+            file,
+            VKApiJsonString.serializer()
+        )
+    }
+
+    fun uploadStoryVideoRx(
+        server: String,
+        file: MultipartBody.Part
+    ): Flow<CustomResponse<UploadStoryDto>> {
+        return rest.doMultipartFormFullUrl(
+            server,
+            file,
+            CustomResponse.serializer(UploadStoryDto.serializer())
+        )
+    }
+
+    fun uploadVideoRx(server: String, file: MultipartBody.Part): Flow<UploadVideoDto> {
+        return rest.doMultipartFormFullUrl(server, file, UploadVideoDto.serializer())
+    }
+
+    fun uploadOwnerPhotoRx(
+        server: String,
+        photo: MultipartBody.Part
+    ): Flow<VKApiJsonString> {
+        return rest.doMultipartFormFullUrl(server, photo, VKApiJsonString.serializer())
+    }
+
+    fun uploadChatPhotoRx(
+        server: String,
+        photo: MultipartBody.Part
+    ): Flow<UploadChatPhotoDto> {
+        return rest.doMultipartFormFullUrl(server, photo, UploadChatPhotoDto.serializer())
+    }
+
+    fun uploadPhotoToWallRx(
+        server: String,
+        photo: MultipartBody.Part
+    ): Flow<VKApiJsonString> {
+        return rest.doMultipartFormFullUrl(server, photo, VKApiJsonString.serializer())
+    }
+
+    fun uploadPhotoToMessageRx(
+        server: String,
+        photo: MultipartBody.Part
+    ): Flow<VKApiJsonString> {
+        return rest.doMultipartFormFullUrl(server, photo, VKApiJsonString.serializer())
+    }
+
+    fun uploadPhotoToAlbumRx(
+        server: String,
+        photo: MultipartBody.Part
+    ): Flow<VKApiJsonString> {
+        return rest.doMultipartFormFullUrl(server, photo, VKApiJsonString.serializer())
+    }
+}

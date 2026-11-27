@@ -1,0 +1,2827 @@
+package dev.ragnarok.fenrir.fragment.messages.chat
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
+import androidx.work.Data
+import androidx.work.OneTimeWorkRequest
+import androidx.work.WorkManager
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import dev.ragnarok.fenrir.Constants
+import dev.ragnarok.fenrir.Extra
+import dev.ragnarok.fenrir.Includes
+import dev.ragnarok.fenrir.R
+import dev.ragnarok.fenrir.activity.ActivityUtils
+import dev.ragnarok.fenrir.api.model.AttachmentTokens
+import dev.ragnarok.fenrir.api.model.AttachmentsTokenCreator
+import dev.ragnarok.fenrir.api.model.interfaces.IAttachmentToken
+import dev.ragnarok.fenrir.db.Stores
+import dev.ragnarok.fenrir.domain.FetchMode
+import dev.ragnarok.fenrir.domain.InteractorFactory
+import dev.ragnarok.fenrir.domain.Repository
+import dev.ragnarok.fenrir.domain.interfaces.IAttachmentsRepository
+import dev.ragnarok.fenrir.domain.interfaces.IMessagesRepository
+import dev.ragnarok.fenrir.domain.mappers.Entity2Model
+import dev.ragnarok.fenrir.exception.NotFoundException
+import dev.ragnarok.fenrir.fragment.messages.AbsMessageListPresenter
+import dev.ragnarok.fenrir.getParcelableCompat
+import dev.ragnarok.fenrir.link.LinkHelper
+import dev.ragnarok.fenrir.longpoll.ILongpollManager
+import dev.ragnarok.fenrir.longpoll.LongpollInstance
+import dev.ragnarok.fenrir.media.record.AudioRecordWrapper
+import dev.ragnarok.fenrir.model.AbsModel
+import dev.ragnarok.fenrir.model.AttachmentEntry
+import dev.ragnarok.fenrir.model.ChatConfig
+import dev.ragnarok.fenrir.model.Conversation
+import dev.ragnarok.fenrir.model.Document
+import dev.ragnarok.fenrir.model.DraftChatPresenterMessage
+import dev.ragnarok.fenrir.model.DraftMessage
+import dev.ragnarok.fenrir.model.EditedMessage
+import dev.ragnarok.fenrir.model.FwdMessages
+import dev.ragnarok.fenrir.model.Graffiti
+import dev.ragnarok.fenrir.model.Keyboard
+import dev.ragnarok.fenrir.model.LoadMoreState
+import dev.ragnarok.fenrir.model.LocalPhoto
+import dev.ragnarok.fenrir.model.LocalVideo
+import dev.ragnarok.fenrir.model.Message
+import dev.ragnarok.fenrir.model.MessageStatus
+import dev.ragnarok.fenrir.model.MessageUpdate
+import dev.ragnarok.fenrir.model.ModelsBundle
+import dev.ragnarok.fenrir.model.Peer
+import dev.ragnarok.fenrir.model.PeerType
+import dev.ragnarok.fenrir.model.PeerUpdate
+import dev.ragnarok.fenrir.model.Reaction
+import dev.ragnarok.fenrir.model.SaveMessageBuilder
+import dev.ragnarok.fenrir.model.Sticker
+import dev.ragnarok.fenrir.model.TypingMessageOrUploadingInConversation
+import dev.ragnarok.fenrir.model.UserUpdate
+import dev.ragnarok.fenrir.module.encoder.AudioRecorderNative
+import dev.ragnarok.fenrir.nonNullNoEmpty
+import dev.ragnarok.fenrir.orZero
+import dev.ragnarok.fenrir.place.PlaceFactory
+import dev.ragnarok.fenrir.push.OwnerInfo
+import dev.ragnarok.fenrir.realtime.Processors
+import dev.ragnarok.fenrir.requireNonNull
+import dev.ragnarok.fenrir.service.ChatDownloadWorker
+import dev.ragnarok.fenrir.settings.ISettings
+import dev.ragnarok.fenrir.settings.Settings
+import dev.ragnarok.fenrir.trimmedNonNullNoEmpty
+import dev.ragnarok.fenrir.upload.IUploadManager
+import dev.ragnarok.fenrir.upload.MessageMethod
+import dev.ragnarok.fenrir.upload.Method
+import dev.ragnarok.fenrir.upload.Upload
+import dev.ragnarok.fenrir.upload.UploadDestination
+import dev.ragnarok.fenrir.upload.UploadIntent
+import dev.ragnarok.fenrir.upload.UploadResult
+import dev.ragnarok.fenrir.util.AppTextUtils
+import dev.ragnarok.fenrir.util.FileUtil
+import dev.ragnarok.fenrir.util.Lookup
+import dev.ragnarok.fenrir.util.PersistentLogger.logThrowable
+import dev.ragnarok.fenrir.util.TextingNotifier
+import dev.ragnarok.fenrir.util.Utils.addElementToList
+import dev.ragnarok.fenrir.util.Utils.countOfSelection
+import dev.ragnarok.fenrir.util.Utils.getSelected
+import dev.ragnarok.fenrir.util.Utils.hasFlag
+import dev.ragnarok.fenrir.util.Utils.isHiddenAccount
+import dev.ragnarok.fenrir.util.Utils.safelyClose
+import dev.ragnarok.fenrir.util.coroutines.CancelableJob
+import dev.ragnarok.fenrir.util.coroutines.CompositeJob
+import dev.ragnarok.fenrir.util.coroutines.CoroutinesUtils.andThen
+import dev.ragnarok.fenrir.util.coroutines.CoroutinesUtils.delayTaskFlow
+import dev.ragnarok.fenrir.util.coroutines.CoroutinesUtils.delayedFlow
+import dev.ragnarok.fenrir.util.coroutines.CoroutinesUtils.dummy
+import dev.ragnarok.fenrir.util.coroutines.CoroutinesUtils.emptyTaskFlow
+import dev.ragnarok.fenrir.util.coroutines.CoroutinesUtils.fromIOToMain
+import dev.ragnarok.fenrir.util.coroutines.CoroutinesUtils.hiddenIO
+import dev.ragnarok.fenrir.util.coroutines.CoroutinesUtils.inMainThread
+import dev.ragnarok.fenrir.util.coroutines.CoroutinesUtils.sharedFlowToMain
+import dev.ragnarok.fenrir.util.coroutines.CoroutinesUtils.syncSingleSafe
+import dev.ragnarok.fenrir.util.coroutines.CoroutinesUtils.toFlow
+import dev.ragnarok.fenrir.util.coroutines.CoroutinesUtils.toFlowThrowable
+import dev.ragnarok.fenrir.util.coroutines.CoroutinesUtils.toMain
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.asFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flatMapConcat
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
+import okio.Source
+import okio.source
+import java.io.File
+import java.io.FileNotFoundException
+import java.io.IOException
+import java.lang.ref.WeakReference
+import java.util.concurrent.atomic.AtomicLong
+import kotlin.math.abs
+
+class ChatPresenter(
+    accountId: Long, private val messagesOwnerId: Long,
+    initialPeer: Peer, config: ChatConfig, savedInstanceState: Bundle?
+) : AbsMessageListPresenter<IChatView>(accountId, savedInstanceState) {
+    private var peer: Peer
+    private var subtitle: String? = null
+    private val audioRecordWrapper =
+        AudioRecordWrapper(Includes.provideApplicationContext(), {
+            inMainThread {
+                val currentTime = System.currentTimeMillis()
+                val destFileName = "record_$currentTime.ogg"
+                val destFile =
+                    File(
+                        AudioRecordWrapper.getRecordingDirectory(Includes.provideApplicationContext()),
+                        destFileName
+                    )
+                val renamed = it.renameTo(destFile)
+                if (!renamed) {
+                    view?.showError(R.string.error_audio)
+                }
+                sendRecordingMessageImpl(destFile)
+                onRecordingStateChanged()
+                resolveRecordPauseButton()
+            }
+        }, {
+            inMainThread {
+                view?.showThrowable(it)
+                onRecordingStateChanged()
+                resolveRecordPauseButton()
+            }
+        }, {
+            inMainThread {
+                onRecordingStateChanged()
+                resolveRecordingTimeView()
+            }
+        }, {
+            inMainThread {
+                resolveRecordPauseButton()
+            }
+        }, {
+            inMainThread {
+                onRecordingStateChanged()
+                resolveRecordPauseButton()
+            }
+        })
+
+    private var endOfContent: Boolean = false
+    private var outConfig: ChatConfig
+    private var draftMessage = DraftChatPresenterMessage()
+    private var textingNotifier: TextingNotifier
+    private var toolbarSubtitleHandler: ToolbarSubtitleHandler = ToolbarSubtitleHandler(this)
+
+    private var recordingLookup: Lookup
+
+    private val messagesRepository: IMessagesRepository = Repository.messages
+    private val stickersInteractor = InteractorFactory.sticker
+    private val utilsInteractor = InteractorFactory.utils
+    private val longpollManager: ILongpollManager = LongpollInstance.longpollManager
+    private val uploadManager: IUploadManager = Includes.uploadManager
+
+    private var stickersWordsDisplayDisposable = CancelableJob()
+    private var cacheLoadingDisposable = CompositeJob()
+    private var netLoadingDisposable = CompositeJob()
+    private var fetchConversationDisposable = CompositeJob()
+    private var waitReactionUpdateDisposable = CompositeJob()
+
+    private var conversation: Conversation? = null
+    private var chatAdminsIds: ArrayList<Long>? = null
+
+    fun getConversation(): Conversation? {
+        return conversation
+    }
+
+    private var chronologyInvert = false
+
+    private var isLoadingFromDbNow = false
+    private var isLoadingFromNetNow = false
+
+    private val isLoadingNow: Boolean
+        get() = isLoadingFromDbNow || isLoadingFromNetNow
+
+    private val isRecordingNow: Boolean
+        get() {
+            return audioRecordWrapper.isRecordingProcess
+        }
+
+    private val isGroupChat: Boolean
+        get() = Peer.isGroupChat(peerId)
+
+    private val peerId: Long
+        get() = peer.id
+
+    val isChronologyInverted: Boolean
+        get() = chronologyInvert
+
+    private var currentPhotoCameraUri: Uri? = null
+
+    private var generatedId: Long
+
+    private var isKeepScreenOn = false
+
+    private var isKeyboardOpened = false
+
+    init {
+        if (savedInstanceState == null) {
+            generatedId = IDGEN.incrementAndGet()
+
+            peer = initialPeer
+            outConfig = config
+
+            if (config.initialText.nonNullNoEmpty()) {
+                draftMessage.setText(config.initialText)
+            }
+        } else {
+            generatedId = savedInstanceState.getLong(SAVE_ID)
+            if (generatedId >= IDGEN.get()) {
+                IDGEN.set(generatedId + 1)
+            }
+            peer = savedInstanceState.getParcelableCompat(SAVE_PEER)!!
+            outConfig = savedInstanceState.getParcelableCompat(SAVE_CONFIG)!!
+            currentPhotoCameraUri = savedInstanceState.getParcelableCompat(SAVE_CAMERA_FILE_URI)
+            restoreFromInstanceState(savedInstanceState)
+        }
+
+        fetchConversationThenCachedThenActual(false)
+
+        if (savedInstanceState == null) {
+            tryToRestoreDraftMessage(draftMessage.text.nonNullNoEmpty())
+        }
+
+        resolveAccountHotSwapSupport()
+        textingNotifier = TextingNotifier(messagesOwnerId)
+
+        val predicate: suspend (IAttachmentsRepository.IBaseEvent) -> Boolean = {
+            draftMessage.cmId != null
+                    && it.accountId == messagesOwnerId
+                    && it.attachToElement?.first == peerId && draftMessage.cmId == it.attachToElement?.second
+        }
+
+        val attachmentsRepository = Includes.attachmentsRepository
+
+        appendJob(
+            attachmentsRepository
+                .observeAdding()
+                .filter(predicate)
+                .sharedFlowToMain { onRepositoryAttachmentsAdded(it.attachments.size) })
+
+        appendJob(
+            attachmentsRepository
+                .observeRemoving()
+                .filter(predicate)
+                .sharedFlowToMain { onRepositoryAttachmentsRemoved() })
+
+        appendJob(
+            messagesRepository
+                .observeMessageUpdates()
+                .filter { it.peerId == peerId }
+                .sharedFlowToMain { onMessagesUpdate(it) })
+
+        recordingLookup = Lookup(1000)
+            .also {
+                it.setCallback(object : Lookup.Callback {
+                    override fun onIterated() {
+                        resolveRecordingTimeView()
+                    }
+                })
+            }
+
+        appendJob(
+            longpollManager.observeKeepAlive()
+                .sharedFlowToMain { onLongpollKeepAliveRequest() }
+        )
+
+        appendJob(
+            Processors.realtimeMessages
+                .observeResults()
+                .filter { result -> result.accountId == messagesOwnerId }
+                .sharedFlowToMain { result ->
+                    for (msg in result.data) {
+                        val m = msg.message
+
+                        if (m != null && peerId == m.peerId) {
+                            onRealtimeMessageReceived(m)
+                        }
+                    }
+                })
+
+        appendJob(
+            uploadManager.observeAdding()
+                .sharedFlowToMain { onUploadAdded(it) }
+        )
+
+        appendJob(
+            uploadManager.observeDeleting(true)
+                .sharedFlowToMain { onUploadRemoved(it) }
+        )
+
+        appendJob(
+            uploadManager.observeResults()
+                .sharedFlowToMain { onUploadResult(it) }
+        )
+
+        appendJob(
+            uploadManager.observeStatus()
+                .sharedFlowToMain { onUploadStatusChange(it) }
+        )
+
+        appendJob(
+            uploadManager.observeProgress()
+                .sharedFlowToMain { onUploadProgressUpdate(it) }
+        )
+
+        appendJob(
+            messagesRepository.observePeerUpdates()
+                .sharedFlowToMain { onPeerUpdate(it) }
+        )
+
+        appendJob(
+            Repository.owners.observeUpdates()
+                .sharedFlowToMain { onUserUpdates(it) })
+
+        appendJob(
+            messagesRepository.observeTypingMessageOrUploadingInDialog()
+                .flatMapConcat { it.asFlow() }
+                .sharedFlowToMain { onTypingMessageOrUploading(it) })
+
+        updateSubtitle()
+    }
+
+    override fun resolveListView() {
+        view?.displayMessages(messagesOwnerId, data, lastReadId)
+    }
+
+    fun invertChronology() {
+        chronologyInvert = true
+        resolveOptionMenu()
+    }
+
+    fun resetChronology() {
+        chronologyInvert = false
+        resolveOptionMenu()
+    }
+
+    private fun onTypingMessageOrUploading(typingMessageOrUploadingInConversation: TypingMessageOrUploadingInConversation) {
+        if (peerId == typingMessageOrUploadingInConversation.peerId) {
+            displayUserTextingInToolbar(typingMessageOrUploadingInConversation)
+        }
+    }
+
+    private fun onUserUpdates(updates: List<UserUpdate>) {
+        for (update in updates) {
+            if (update.accountId == accountId && isChatWithUser(update.userId)) {
+                update.online?.run {
+                    subtitle = if (isOnline) {
+                        getString(R.string.online)
+                    } else {
+                        getString(R.string.offline) + ", " + getString(
+                            R.string.last_seen_sex_unknown,
+                            AppTextUtils.getDateFromUnixTime(lastSeen)
+                        )
+                    }
+
+                    resolveToolbarSubtitle()
+                }
+            }
+        }
+    }
+
+    fun fireResendSwipe(position: Int) {
+        if (position < 0 || data.size <= position) {
+            return
+        }
+        val message = data[position]
+        when (message.status) {
+            MessageStatus.SENDING, MessageStatus.QUEUE, MessageStatus.WAITING_FOR_UPLOAD -> {
+                val index = indexOf(message.cmId)
+                if (index != -1) {
+                    data.removeAt(index)
+                    view?.notifyItemsRemoved(index, 1)
+                }
+                deleteMessageFromDbAsync(message)
+                return
+            }
+
+            MessageStatus.ERROR -> {
+                view?.showErrorSendDialog(message)
+                return
+            }
+
+            MessageStatus.EDITING -> {
+
+            }
+
+            MessageStatus.SENT -> {
+
+            }
+        }
+        fireForwardToHereClick(arrayListOf(data[position]))
+    }
+
+    fun fireTranscript(voiceMessageId: String, peerId: Long, cmId: Int) {
+        appendJob(
+            messagesRepository.recogniseAudioMessage(
+                accountId,
+                voiceMessageId,
+                cmId,
+                peerId
+            )
+                .fromIOToMain({ }, { t -> showError(view, t) })
+        )
+    }
+
+    fun removeDialog() {
+        appendJob(
+            messagesRepository.deleteConversation(accountId, peerId)
+                .fromIOToMain(
+                    { onDialogRemovedSuccessfully(accountId) },
+                    { t -> showError(view, t) })
+        )
+    }
+
+    private fun onDialogRemovedSuccessfully(oldAccountId: Long) {
+        view?.showSnackbar(R.string.deleted, true)
+        if (accountId != oldAccountId) {
+            return
+        }
+        data.clear()
+        view?.notifyDataChanged()
+    }
+
+    override fun fireReactionModeClick() {
+        if (isHiddenAccount(messagesOwnerId) || isHiddenAccount(accountId)) {
+            return
+        }
+        for (i in data.indices) {
+            if (data[i].isSelected) {
+                data[i].setReactionEditMode(!data[i].reactionEditMode)
+                safeNotifyItemChanged(i)
+            }
+        }
+    }
+
+    private fun onPeerUpdate(updates: List<PeerUpdate>) {
+        var requireListUpdate = false
+
+        for (update in updates) {
+            if (update.accountId != messagesOwnerId || update.peerId != peerId) continue
+
+            update.readIn?.run {
+                conversation?.setInReadCmId(cmId)
+                lastReadId.incoming = cmId
+            }
+
+            update.unread?.run {
+                conversation?.setUnreadCount(count)
+                requireListUpdate = true
+            }
+
+            update.readOut?.run {
+                conversation?.setOutReadCmId(cmId)
+                lastReadId.outgoing = cmId
+                requireListUpdate = true
+            }
+
+            update.pin?.run {
+                conversation?.setPinned(pinned)
+                resolvePinnedMessageView()
+            }
+
+            update.title?.run {
+                conversation?.setTitle(title)
+                peer.setTitle(title)
+                resolveToolbarTitle()
+            }
+
+            update.majorId?.run {
+                conversation?.setMajorId(majorId)
+            }
+
+            update.minorId?.run {
+                conversation?.setMinorId(minorId)
+            }
+
+            update.botKeyboard?.run {
+                conversation?.setCurrentKeyboard(Entity2Model.buildKeyboardFromDbo(keyboard))
+                resolveCurrentKeyboard()
+            }
+        }
+
+        if (requireListUpdate) {
+            view?.notifyDataChanged()
+        }
+    }
+
+    private fun fetchConversationThenCachedThenActual(refresh: Boolean) {
+        fetchConversationDisposable += messagesRepository.getConversationByIdSingle(
+            messagesOwnerId,
+            peer.id,
+            if (refresh) FetchMode.NET else FetchMode.ANY
+        )
+            .fromIOToMain({ onConversationFetched(refresh, it) }, { onConversationFetchFail(it) })
+    }
+
+    private fun onConversationFetchFail(throwable: Throwable) {
+        showError(view, throwable)
+    }
+
+    private fun onConversationFetched(refresh: Boolean, data: Conversation) {
+        conversation = data
+        var avaReload = false
+        if (peer.getTitle().isNullOrEmpty()) {
+            peer.setTitle(data.getDisplayTitle())
+            avaReload = true
+        }
+        if (peer.avaUrl.isNullOrEmpty()) {
+            peer.setAvaUrl(data.imageUrl)
+            avaReload = true
+        }
+        if (avaReload) {
+            resolveToolbarAvatar()
+            resolveToolbarSubtitle()
+            resolveToolbarTitle()
+        }
+        resolveCurrentKeyboard()
+        resolvePinnedMessageView()
+        resolveInputView()
+
+        lastReadId.incoming = data.inReadCmId
+        lastReadId.outgoing = data.outReadCmId
+
+        if (!refresh) {
+            loadAllCachedData()
+        } else {
+            requestAtStart()
+        }
+    }
+
+    private fun onUploadProgressUpdate(data: IUploadManager.IProgressUpdate?) {
+        edited?.run {
+            data?.let { update ->
+                val index = attachments.indexOfFirst {
+                    it.attachment is Upload && it.attachment.getObjectId() == update.id
+                }
+
+                if (index != -1) {
+                    val upload = attachments[index].attachment as Upload
+                    val upId = attachments[index].id
+                    if (upload.status == Upload.STATUS_UPLOADING) {
+                        upload.progress = update.progress
+                        view?.notifyEditUploadProgressUpdate(upId, update.progress)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun onUploadStatusChange(upload: Upload) {
+        edited?.run {
+            val index = attachments.indexOfFirst {
+                it.attachment is Upload && it.attachment.getObjectId() == upload.getObjectId()
+            }
+
+            if (index != -1) {
+                (attachments[index].attachment as Upload).apply {
+                    status = upload.status
+                    errorText = upload.errorText
+                }
+
+                view?.notifyEditAttachmentChanged(index)
+            }
+        }
+    }
+
+    fun fireNewChatPhotoSelected(file: String) {
+        val intent = UploadIntent(accountId, UploadDestination.forChatPhoto(Peer.toChatId(peerId)))
+            .setAutoCommit(true)
+            .setFileUri(file.toUri())
+            .setSize(Upload.IMAGE_SIZE_FULL)
+        uploadManager.enqueue(listOf(intent))
+    }
+
+    private fun onUploadResult(pair: Pair<Upload, UploadResult<*>>) {
+        val destination = pair.first.destination
+        if (destination.method == Method.PHOTO_TO_CHAT && Peer.toChatId(peerId) == destination.ownerId) {
+            val res = pair.second.result as String?
+            peer.setAvaUrl(res)
+            view?.displayToolbarAvatar(peer)
+        } else {
+            edited?.run {
+                if (message.cmId == destination.id
+                    && message.peerId == destination.ownerId
+                    && destination.method == Method.TO_MESSAGE
+                ) {
+                    val photo: AbsModel = pair.second.result as AbsModel
+                    val sizeBefore = attachments.size
+
+                    attachments.add(AttachmentEntry(true, photo))
+                    view?.notifyEditAttachmentsAdded(sizeBefore, 1)
+                    resolveAttachmentsCounter()
+                    resolvePrimaryButton()
+                }
+            }
+        }
+    }
+
+    private fun onUploadRemoved(ids: IntArray) {
+        edited?.run {
+            for (id in ids) {
+                val index = attachments.indexOfFirst {
+                    it.attachment is Upload && it.attachment.getObjectId() == id
+                }
+
+                if (index != -1) {
+                    attachments.removeAt(index)
+                    view?.notifyEditAttachmentRemoved(index)
+                }
+            }
+        }
+    }
+
+    private fun onUploadAdded(uploads: List<Upload>) {
+        edited?.run {
+            val filtered = uploads
+                .asSequence()
+                .filter { u ->
+                    u.destination.id == message.cmId
+                            && u.destination.ownerId == message.peerId
+                            && u.destination.method == Method.TO_MESSAGE
+                }.map {
+                    AttachmentEntry(true, it)
+                }.toList()
+
+            if (filtered.isNotEmpty()) {
+                attachments.addAll(0, filtered)
+                view?.notifyEditAttachmentsAdded(0, filtered.size)
+            }
+        }
+    }
+
+    override fun onGuiCreated(viewHost: IChatView) {
+        super.onGuiCreated(viewHost)
+        resolvePinnedMessageView()
+        resolveEditedMessageViews()
+        resolveLoadUpHeaderView()
+        resolveEmptyTextVisibility()
+        resolveAttachmentsCounter()
+        resolveDraftMessageText()
+        resolveToolbarTitle()
+        resolveToolbarAvatar()
+        resolvePrimaryButton()
+        resolveRecordPauseButton()
+        resolveRecordingTimeView()
+        resolveActionMode()
+        resolveToolbarSubtitle()
+        hideTypingMessageOrUploading()
+        resolveResumePeer()
+        resolveInputImagesUploading()
+        resolveOptionMenu()
+        resolveCurrentKeyboard()
+    }
+
+    private fun resolvePinnedMessageView() {
+        conversation?.run {
+            view?.displayPinnedMessage(
+                pinned,
+                hasFlag(acl, Conversation.AclFlags.CAN_CHANGE_PIN)
+            )
+        } ?: run {
+            view?.displayPinnedMessage(null, false)
+        }
+    }
+
+    private fun resolveInputView() {
+        conversation?.run {
+            if (isGroupChannel) view?.hideInputView()
+        }
+    }
+
+    private fun resolveEditedMessageViews() {
+        view?.displayEditingMessage(edited?.message)
+    }
+
+    private fun onLongpollKeepAliveRequest() {
+        checkLongpoll()
+    }
+
+    private fun onRepositoryAttachmentsRemoved() {
+        draftMessage.dbAttachmentsCountDec()
+        resolveAttachmentsCounter()
+        resolvePrimaryButton()
+    }
+
+    private fun onRepositoryAttachmentsAdded(count: Int) {
+        draftMessage.dbAttachmentsCountInc(count)
+        resolveAttachmentsCounter()
+        resolvePrimaryButton()
+    }
+
+    private fun loadAllCachedData() {
+        setCacheLoadingNow(true)
+        cacheLoadingDisposable += messagesRepository.getCachedPeerMessages(messagesOwnerId, peer.id)
+            .flatMapConcat { t ->
+                val list = t.toMutableList()
+                val iterator = list.iterator()
+                val delete: MutableList<Pair<Long, Int>> = ArrayList()
+                while (iterator.hasNext()) {
+                    val kk = iterator.next()
+                    if (kk.status == MessageStatus.SENDING) {
+                        delete.add(Pair(kk.peerId, kk.cmId))
+                        iterator.remove()
+                    }
+                }
+                var st = emptyTaskFlow()
+                if (delete.isNotEmpty()) {
+                    st = st.andThen(
+                        Stores.instance
+                            .messages()
+                            .deleteMessages(messagesOwnerId, delete)
+                    )
+                }
+                st.map {
+                    list
+                }
+            }
+            .fromIOToMain(
+                { onCachedDataReceived(it) },
+                { onCachedDataReceived(emptyList()) })
+    }
+
+    private fun onCachedDataReceived(data: List<Message>) {
+        setCacheLoadingNow(false)
+        onAllDataLoaded(data, appendToList = false, isCache = true)
+        requestAtStart()
+    }
+
+    private fun onNetDataReceived(messages: List<Message>, startCmId: Int?) {
+        cacheLoadingDisposable.cancel()
+
+        isLoadingFromDbNow = false
+        endOfContent = messages.isEmpty()
+        if (chronologyInvert && startCmId == null)
+            endOfContent = true
+
+        setNetLoadingNow(false)
+        onAllDataLoaded(messages, startCmId != null, isCache = false)
+    }
+
+    fun fireScrollToUnread() {
+        conversation?.unreadCount?.let { view?.scrollToUnread(it, false) }
+    }
+
+    fun fireDeleteChatPhoto() {
+        appendJob(
+            messagesRepository.deleteChatPhoto(accountId, Peer.toChatId(peerId))
+                .fromIOToMain(
+                    { peer.setAvaUrl(null); view?.displayToolbarAvatar(peer) },
+                    { t -> showError(view, t) })
+        )
+    }
+
+    @SuppressLint("CheckResult")
+    private fun onAllDataLoaded(messages: List<Message>, appendToList: Boolean, isCache: Boolean) {
+        val all = !appendToList
+
+        //сохранение выделенных сообщений
+        if (all) {
+            val selectedList = data.filter {
+                it.isSelected
+            }
+            for (selected in selectedList) {
+                for (item in messages) {
+                    if (item.cmId == selected.cmId && item.peerId == selected.peerId) {
+                        item.isSelected = true
+                        break
+                    }
+                }
+            }
+
+            val reactionEditModeList = data.filter {
+                it.reactionEditMode
+            }
+            for (reactionEditMode in reactionEditModeList) {
+                for (item in messages) {
+                    if (item.cmId == reactionEditMode.cmId) {
+                        item.setReactionEditMode(true)
+                        break
+                    }
+                }
+            }
+        }
+        var requestLookMessage = false
+        if (all && data.isNotEmpty()) {
+            data.clear()
+            data.addAll(messages)
+            view?.notifyDataChanged()
+            if (!chronologyInvert && !isCache) {
+                conversation?.unreadCount?.let {
+                    if (conversation?.unreadCount.orZero() <= messages.size) {
+                        if (Settings.get().main().autoScrollToUnreadMessageInChats(peerId)) {
+                            view?.scrollToUnread(it, true)
+                        }
+                    } else {
+                        view?.goToUnreadMessages(
+                            accountId,
+                            conversation?.inReadCmId.orZero(),
+                            lastReadId.incoming,
+                            lastReadId.outgoing,
+                            conversation?.unreadCount.orZero(),
+                            peer
+                        )
+                        requestLookMessage = true
+                    }
+                }
+            }
+        } else {
+            data.addAll(messages)
+            view?.notifyDataChanged()
+        }
+
+        resolveEmptyTextVisibility()
+        if (!requestLookMessage && all && data.isNotEmpty() && !chronologyInvert && !isCache) {
+            fireCheckMessages()
+        }
+    }
+
+    private fun fireCheckMessages() {
+        if (Settings.get().main().isAuto_read) {
+            appendJob(
+                checkErrorMessages().fromIOToMain({ t -> if (t) startSendService() else readAllUnreadMessagesIfExists() }) { })
+            markReactionsAsReadIfNeeded()
+        }
+    }
+
+    private fun markReactionsAsReadIfNeeded() {
+        if (isHiddenAccount(messagesOwnerId) || isHiddenAccount(accountId)) return
+        appendJob(
+            messagesRepository.markReactionsAsReadIfNeeded(messagesOwnerId, peerId)
+                .fromIOToMain(dummy()) { t -> showError(view, t) }
+        )
+    }
+
+    fun fireNetworkChanged() {
+        if (!isHiddenAccount(messagesOwnerId) && !isHiddenAccount(messagesOwnerId)) {
+            appendJob(
+                checkErrorMessages().fromIOToMain({ t -> if (t) startSendService() else readAllUnreadMessagesIfExists() }) { })
+        }
+    }
+
+    fun fireCheckMessages(incoming: Int, outgoing: Int) {
+        if (incoming != -1 && outgoing != -1) {
+            lastReadId.incoming = incoming
+            lastReadId.outgoing = outgoing
+            view?.notifyDataChanged()
+        }
+        if (Settings.get().main().isAuto_read) {
+            appendJob(
+                checkErrorMessages().fromIOToMain({ t -> if (t) startSendService() else readAllUnreadMessagesIfExists() }) { })
+            markReactionsAsReadIfNeeded()
+        }
+    }
+
+    @SuppressLint("CheckResult")
+    private fun checkErrorMessages(): Flow<Boolean> {
+        if (isHiddenAccount(messagesOwnerId) || isHiddenAccount(accountId)) return toFlow(false)
+        val list: ArrayList<Int> = ArrayList()
+        for (i: Message in data) {
+            if (i.status == MessageStatus.ERROR) {
+                list.add(i.cmId)
+            }
+        }
+        var st = emptyTaskFlow()
+        if (list.isNotEmpty()) {
+            st = st.andThen(messagesRepository.enqueueAgainList(messagesOwnerId, peerId, list))
+        }
+        return st.map {
+            list.isNotEmpty()
+        }
+    }
+
+    private fun setCacheLoadingNow(cacheLoadingNow: Boolean) {
+        this.isLoadingFromDbNow = cacheLoadingNow
+        resolveLoadUpHeaderView()
+    }
+
+    fun fireLoadUpButtonClick() {
+        if (canLoadMore()) {
+            requestMore()
+        }
+    }
+
+    private fun canLoadMore(): Boolean {
+        return data.isNotEmpty() && !isLoadingFromDbNow && !isLoadingFromNetNow && !chronologyInvert && !endOfContent
+    }
+
+    private fun resolveLoadUpHeaderView() {
+        val loading = isLoadingNow
+        view?.setupLoadUpHeaderState(if (loading) LoadMoreState.LOADING else if (endOfContent && data.isEmpty()) LoadMoreState.INVISIBLE else if (endOfContent) LoadMoreState.END_OF_LIST else LoadMoreState.CAN_LOAD_MORE)
+    }
+
+    private fun requestAtStart() {
+        requestFromNet(null)
+    }
+
+    private fun setNetLoadingNow(netLoadingNow: Boolean) {
+        this.isLoadingFromNetNow = netLoadingNow
+        resolveLoadUpHeaderView()
+    }
+
+    private fun requestFromNet(startCmId: Int?) {
+        setNetLoadingNow(true)
+
+        netLoadingDisposable += messagesRepository.getPeerMessages(
+            accountId = messagesOwnerId,
+            peerId = peerId,
+            count = COUNT,
+            offset = null,
+            startCmId = startCmId,
+            excludeStartMessage = true,
+            cacheData = !chronologyInvert,
+            rev = chronologyInvert
+        )
+            .fromIOToMain(
+                { messages -> onNetDataReceived(messages, startCmId) },
+                { onMessagesGetError(it) })
+    }
+
+    private fun onMessagesGetError(t: Throwable) {
+        setNetLoadingNow(false)
+        logThrowable("Chat issues", t)
+        showError(view, t)
+    }
+
+    private fun requestMore() {
+        val lastId = if (data.isNotEmpty()) data[data.size - 1].cmId else null
+        requestFromNet(lastId)
+    }
+
+    private fun onMessagesRestoredSuccessfully(cmId: Int, peerId: Long) {
+        val index = data.indexOfFirst {
+            it.cmId == cmId && it.peerId == peerId
+        }
+        if (index >= 0) {
+            data[index].setDeleted(false)
+            data[index].setDeletedForAll(false)
+            view?.notifyItemsChanged(index, 1)
+        }
+    }
+
+    fun fireTextEdited(s: String?) {
+        if (!Settings.get().main().isHint_stickers) {
+            return
+        }
+        stickersWordsDisplayDisposable.cancel()
+        if (s.isNullOrEmpty() || s.length > Constants.MAX_TEXT_LENGTH_FOR_STICKER_HELP) {
+            view?.updateStickers(emptyList())
+            return
+        }
+        stickersWordsDisplayDisposable +=
+            stickersInteractor.getKeywordsStickers(accountId, s.trim())
+                .delayedFlow(800)
+                .fromIOToMain { stickers -> view?.updateStickers(stickers) }
+    }
+
+    fun fireDraftMessageTextEdited(s: String?) {
+        if (s.isNullOrEmpty()) {
+            draftMessage.setText(null)
+            return
+        }
+        if (Peer.isGroupChat(peerId)) {
+            if (s.nonNullNoEmpty() && s.length == 1 && s[0] == '@') {
+                view?.showChatMembers(accountId, Peer.toChatId(peerId))
+            }
+        }
+        edited?.run {
+            val wasEmpty = text.isNullOrBlank()
+            text = s
+            if (wasEmpty != text.isNullOrBlank()) {
+                resolvePrimaryButton()
+            }
+            return
+        }
+
+        val oldState = canSendNormalMessage()
+        draftMessage.setText(s)
+        val newState = canSendNormalMessage()
+
+        if (oldState != newState) {
+            resolvePrimaryButton()
+        }
+
+        if (!isHiddenAccount(messagesOwnerId) && !isHiddenAccount(accountId) && !Settings.get()
+                .main().isDont_write
+        ) {
+            readAllUnreadMessagesIfExists()
+            textingNotifier.notifyAboutTyping(peerId)
+        }
+    }
+
+    fun fireSendClick() {
+        if (canSendNormalMessage()) {
+            sendImpl()
+        }
+    }
+
+    private fun sendImpl() {
+        val trimmedText = draftMessage.text?.trim()
+
+        val builder = SaveMessageBuilder(messagesOwnerId, peer.id).setText(trimmedText)
+            .setDraftCmId(draftMessage.cmId)
+
+        val fwds = ArrayList<Message>()
+
+        for (model in outConfig.models) {
+            if (model is FwdMessages) {
+                fwds.addAll(model.fwds)
+            } else {
+                builder.attach(model)
+            }
+        }
+
+        builder.setForwardMessages(fwds)
+
+        outConfig.models.clear()
+        outConfig.setInitialText(null)
+        draftMessage.clear()
+        view?.resetInputAttachments()
+
+        resolveAttachmentsCounter()
+        resolveDraftMessageText()
+        resolvePrimaryButton()
+
+        sendMessage(builder)
+
+        if (outConfig.closeOnSend) {
+            view?.doCloseAfterSend()
+        }
+    }
+
+    @SuppressLint("CheckResult")
+    private fun sendMessage(builder: SaveMessageBuilder) {
+        if (isHiddenAccount(builder.accountId) && !Constants.IS_DEBUG) {
+            view?.showSnackbar(R.string.read_only_account, true)
+            return
+        }
+        messagesRepository.put(builder)
+            .fromIOToMain({
+                if (Settings.get()
+                        .main().isOver_ten_attach && it.attachments?.size()
+                        .orZero() > 10
+                ) {
+                    val temp = it.attachments?.toList()
+                    val att: ArrayList<AbsModel> = ArrayList()
+                    for (i in 10 until temp?.size.orZero()) {
+                        att.add(temp?.get(i) ?: continue)
+                    }
+                    outConfig.appendAll(att)
+                    resolveAttachmentsCounter()
+                    resolvePrimaryButton()
+                }
+                startSendService()
+                onMessageSaveSuccess(it)
+            }, {
+                onMessageSaveError(it)
+            })
+    }
+
+    private fun onMessageSaveError(throwable: Throwable) {
+        view?.showThrowable(throwable)
+    }
+
+    private fun onMessageSaveSuccess(message: Message) {
+        val s = addMessageToList(message)
+        view?.notifyItemsAdded(s, 1)
+        if (Settings.get().main().scrollToBeginningWhenSentInChats(peerId)) {
+            view?.scrollTo(0)
+        }
+    }
+
+    private fun startSendService() {
+        messagesRepository.runSendingQueue()
+    }
+
+    fun fireAttachButtonClick() {
+        edited?.run {
+            view?.showEditAttachmentsDialog(attachments, isGroupChat)
+            return
+        }
+
+        if (draftMessage.cmId == null) {
+            draftMessage.setCmId(
+                Stores.instance
+                    .messages()
+                    .saveDraftMessageBody(messagesOwnerId, peerId, draftMessage.text)
+                    .syncSingleSafe()
+            )
+        }
+
+        val destination = UploadDestination.forMessage(draftMessage.cmId ?: return, peerId)
+        view?.goToMessageAttachmentsEditor(
+            accountId,
+            messagesOwnerId,
+            destination,
+            draftMessage.text,
+            outConfig.models,
+            isGroupChat
+        )
+    }
+
+    private fun canSendNormalMessage(): Boolean {
+        return (calculateAttachmentsCount() > 0 && !isReplyMessageCanVoice()) || draftMessage.text.trimmedNonNullNoEmpty() || nowUploadingToEditingMessage()
+    }
+
+    fun fireKeyboardOpened(opened: Boolean) {
+        if (isKeyboardOpened != opened) {
+            isKeyboardOpened = opened
+            resolveEmptyTextVisibility()
+        }
+    }
+
+    private fun resolveEmptyTextVisibility() {
+        view?.setEmptyTextVisible(data.isEmpty() && !isLoadingNow && !isKeyboardOpened)
+    }
+
+    private fun nowUploadingToEditingMessage(): Boolean {
+        val cmId = draftMessage.cmId ?: return false
+
+        val current = uploadManager.getCurrent()
+        return current != null && current.destination.compareTo(
+            cmId,
+            peerId,
+            Method.TO_MESSAGE
+        )
+    }
+
+    private fun resolveAttachmentsCounter() {
+        edited?.run {
+            view?.displayDraftMessageAttachmentsCount(calculateAttachmentsCount(this))
+        } ?: run {
+            view?.displayDraftMessageAttachmentsCount(calculateAttachmentsCount())
+        }
+    }
+
+    private fun resolveDraftMessageText() {
+        edited?.run {
+            view?.displayDraftMessageText(text)
+        } ?: run {
+            view?.displayDraftMessageText(draftMessage.text)
+        }
+    }
+
+    private fun resolveToolbarTitle() {
+        view?.displayToolbarTitle(peer.getTitle())
+    }
+
+    private fun resolveToolbarAvatar() {
+        view?.displayToolbarAvatar(peer)
+    }
+
+    fun fireRecordCancelClick() {
+        audioRecordWrapper.cancelRecording()
+    }
+
+    private fun onRecordingStateChanged() {
+        resolvePrimaryButton()
+        syncRecordingLookupState()
+    }
+
+    fun fireRecordingButtonClick() {
+        if (!hasAudioRecordPermissions()) {
+            view?.requestRecordPermissions()
+            return
+        }
+
+        startRecordImpl()
+    }
+
+    fun sendRecordingMessageImpl(file: File) {
+        if (Settings.get().main().scrollToBeginningWhenSentInChats(peerId)) {
+            view?.scrollTo(0)
+        }
+        val builder = SaveMessageBuilder(messagesOwnerId, peerId).setVoiceMessageFile(file)
+        if (isReplyMessageCanVoice()) {
+            val fwds = ArrayList<Message>()
+            for (model in outConfig.models) {
+                if (model is FwdMessages) {
+                    fwds.addAll(model.fwds)
+                } else {
+                    builder.attach(model)
+                }
+            }
+            builder.setForwardMessages(fwds)
+            outConfig.models.clear()
+            resolveAttachmentsCounter()
+        }
+        sendMessage(builder)
+    }
+
+    fun sendRecordingCustomMessageImpl(context: Context, file: String) {
+        val to = File(AudioRecordWrapper.getRecordingDirectory(context), "converted.ogg")
+        to.delete()
+        view?.customToast?.showToastInfo(R.string.do_convert)
+        appendJob(
+            flow {
+                emit(AudioRecorderNative.encodeToOpusAudio(file, to.absolutePath, 48000))
+            }.fromIOToMain({ o ->
+                if (o) {
+                    view?.customToast?.showToastInfo(R.string.success)
+                    sendRecordingMessageImpl(to)
+                } else {
+                    view?.customToast?.showToastError(R.string.error)
+                    sendRecordingMessageImpl(File(file))
+                }
+            }, {
+                run {
+                    view?.customToast?.showToastError(R.string.error)
+                    sendRecordingMessageImpl(File(file))
+                }
+            })
+        )
+    }
+
+    fun fireRecordSendClick() {
+        audioRecordWrapper.stopAndCommit()
+    }
+
+    fun fireRecordResumePauseClick() {
+        audioRecordWrapper.pauseResume()
+    }
+
+    private fun resolvePrimaryButton() {
+        if (isRecordingNow) {
+            view?.setupPrimaryButtonAsRecording()
+        } else {
+            edited?.run {
+                view?.setupPrimaryButtonAsEditing(canSave)
+            } ?: run {
+                view?.setupPrimaryButtonAsRegular(
+                    canSendNormalMessage(),
+                    !isHiddenAccount(messagesOwnerId) && !isHiddenAccount(accountId)
+                )
+            }
+        }
+        resolveKeepScreenOn()
+    }
+
+    private fun resolveRecordPauseButton() {
+        val paused = audioRecordWrapper.isPaused
+        view?.setupRecordPauseButton(!paused)
+    }
+
+    fun fireRecordPermissionsResolved() {
+        if (hasAudioRecordPermissions()) {
+            startRecordImpl()
+        }
+    }
+
+    private fun startRecordImpl() {
+        audioRecordWrapper.doRecord()
+    }
+
+    private fun hasAudioRecordPermissions(): Boolean {
+        val app = applicationContext
+
+        val recordPermission =
+            ContextCompat.checkSelfPermission(app, Manifest.permission.RECORD_AUDIO)
+        return recordPermission == PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun syncRecordingLookupState() {
+        if (isRecordingNow) {
+            recordingLookup.start()
+        } else {
+            recordingLookup.stop()
+        }
+    }
+
+    internal fun resolveRecordingTimeView() {
+        if (isRecordingNow) {
+            view?.displayRecordingDuration(audioRecordWrapper.currentRecordDuration)
+        }
+    }
+
+    private fun addMessageToList(message: Message): Int {
+        val index = addElementToList(message, data, compareByDescending<Message> { it.status }
+            .thenByDescending { it.cmId })
+        resolveEmptyTextVisibility()
+        return index
+    }
+
+    private fun onMessagesUpdate(update: MessageUpdate) {
+        var needReload = false
+        update.statusUpdate.requireNonNull {
+            val targetIndex = indexOf(update.cmId)
+            if (it.vkCmId != null) {
+                // message was sent
+                val alreadyExist = indexOf(it.vkCmId.orZero()) != -1
+                if (alreadyExist) {
+                    if (targetIndex != -1) {
+                        data.removeAt(targetIndex)
+                        if (!needReload) {
+                            needReload = true
+                        }
+                    }
+                } else {
+                    if (targetIndex != -1) {
+                        val message = data[targetIndex]
+                        message.setStatus(it.status)
+                        message.setCmId(it.vkCmId.orZero())
+
+                        data.removeAt(targetIndex)
+                        addMessageToList(message)
+                        if (!needReload) {
+                            needReload = true
+                        }
+                    }
+                }
+            } else {
+                //message not sent
+                if (targetIndex != -1) {
+                    val message = data[targetIndex]
+                    message.setStatus(it.status)
+                    if (!needReload) {
+                        needReload = true
+                    }
+                }
+            }
+        }
+
+        update.deleteUpdate.requireNonNull {
+            val targetIndex = indexOf(update.cmId)
+            if (targetIndex != -1) {
+                data[targetIndex].setDeleted(it.deleted)
+                data[targetIndex].setDeletedForAll(it.deletedForAll)
+                if (!needReload) {
+                    view?.notifyItemsChanged(targetIndex, 1)
+                }
+            }
+        }
+
+        update.importantUpdate.requireNonNull {
+            val targetIndex = indexOf(update.cmId)
+            if (targetIndex != -1) {
+                data[targetIndex].setImportant(it.important)
+                if (!needReload) {
+                    view?.notifyItemsChanged(targetIndex, 1)
+                }
+            }
+        }
+
+        update.reactionUpdate.requireNonNull {
+            waitReactionUpdateDisposable.cancel()
+            val targetIndex = indexOf(update.cmId)
+            if (targetIndex != -1) {
+                if (!it.keepMyReaction) {
+                    data[targetIndex].setReactionId(it.reactionId)
+                }
+                data[targetIndex].reactions?.clear()
+                data[targetIndex].setReactions(null)
+                for (react in it.reactions) {
+                    data[targetIndex].prepareReactions(it.reactions.size)
+                        .add(Entity2Model.buildReactionFromDbo(react))
+                }
+                data[targetIndex].setReactionEditMode(false)
+                if (!needReload) {
+                    view?.notifyItemsChanged(targetIndex, 1)
+                }
+            }
+        }
+        if (needReload) {
+            view?.notifyDataChanged()
+        }
+    }
+
+    private fun onRealtimeMessageReceived(message: Message) {
+        if (message.peerId != peer.id || messagesOwnerId != message.accountId) {
+            return
+        }
+
+        if (!Settings.get().main().isExpand_voice_transcript) {
+            message.attachments?.voiceMessages?.let {
+                for (i in it) {
+                    i.setShowTranscript(true)
+                }
+            }
+        }
+
+        if (message.isChatTitleUpdate) {
+            peer.setTitle(message.actionText)
+            resolveToolbarTitle()
+        }
+
+        val index = data.indexOfFirst {
+            it.cmId == message.cmId
+        }
+
+        if (index != -1) {
+            data.removeAt(index)
+        }
+
+        if (message.isOut && message.randomId > 0) {
+            val unsentIndex = data.indexOfFirst {
+                it.randomId == message.randomId && !it.isSent
+            }
+
+            if (unsentIndex != -1) {
+                data.removeAt(unsentIndex)
+            }
+        }
+
+        addMessageToList(message)
+        view?.notifyDataChanged()
+
+        if (Settings.get().main().isAuto_read && !Processors.realtimeMessages
+                .isNotificationIntercepted(accountId, peerId)
+        ) {
+            readAllUnreadMessagesIfExists()
+        }
+    }
+
+    private fun isChatWithUser(userId: Long): Boolean {
+        return !isGroupChat && Peer.toUserId(peerId) == userId
+    }
+
+    private fun displayUserTextingInToolbar(typingMessageOrUploadingInConversation: TypingMessageOrUploadingInConversation) {
+        if (!Settings.get().ui().isDisplay_writing)
+            return
+
+        view?.displayTypingMessageOrUploading(typingMessageOrUploadingInConversation)
+        toolbarSubtitleHandler.restoreToolbarWithDelay()
+    }
+
+    fun resolveTypingMessageOrUploading(
+        context: Context,
+        typingMessageOrUploadingInConversation: TypingMessageOrUploadingInConversation
+    ) {
+        appendJob(
+            OwnerInfo.getRx(
+                context,
+                accountId,
+                typingMessageOrUploadingInConversation.getFromIds()[0]
+            )
+                .fromIOToMain {
+                    view?.displayTypingMessageOrUploading(
+                        it.owner,
+                        typingMessageOrUploadingInConversation.getFromIds().size,
+                        typingMessageOrUploadingInConversation.action
+                    )
+                }
+        )
+    }
+
+    private fun updateSubtitle() {
+        subtitle = null
+
+        when (Peer.getType(peerId)) {
+            PeerType.GROUP -> {
+                subtitle = null
+                resolveToolbarSubtitle()
+            }
+
+            PeerType.CHAT -> appendJob(
+                messagesRepository.getChatUsers(
+                    accountId,
+                    Peer.toChatId(peerId)
+                )
+                    .fromIOToMain({
+                        chatAdminsIds = ArrayList()
+                        for (i in it) {
+                            if (i.isAdmin || i.isOwner) {
+                                chatAdminsIds?.add(i.getOwnerObjectId())
+                            }
+                        }
+                        subtitle = getString(R.string.chat_users_count, it.size)
+                        resolveToolbarSubtitle()
+                    }, { resolveToolbarSubtitle() })
+            )
+
+
+            PeerType.USER -> appendJob(
+                Stores.instance
+                    .owners()
+                    .getLocalizedUserActivity(messagesOwnerId, Peer.toUserId(peerId))
+                    .fromIOToMain({ s ->
+                        subtitle = s
+                        resolveToolbarSubtitle()
+                    }, { logThrowable("ChatPresenter", it) })
+            )
+
+            else -> {
+
+            }
+        }
+    }
+
+    private fun canChangePin(): Boolean {
+        return conversation?.run {
+            hasFlag(acl, Conversation.AclFlags.CAN_CHANGE_PIN)
+        } ?: run {
+            false
+        }
+    }
+
+    private fun doStar(message: Message): Boolean {
+        return !message.isImportant
+    }
+
+    private fun canStar(message: Message): Boolean {
+        return message.status == MessageStatus.SENT
+    }
+
+    override fun resolveActionMode() {
+        val selectionCount = countOfSelection(data)
+        if (selectionCount > 0) {
+            if (selectionCount == 1) {
+                val message = data.find {
+                    it.isSelected
+                } ?: return
+
+                view?.showActionMode(
+                    selectionCount.toString(),
+                    canEdit(message),
+                    canChangePin(),
+                    canStar(),
+                    doStar(),
+                    !message.isOut,
+                    message.isOut && Peer.isGroupChat(message.peerId)
+                )
+            } else {
+                view?.showActionMode(
+                    selectionCount.toString(),
+                    canEdit = false,
+                    canPin = false,
+                    canStar = canStar(),
+                    doStar = doStar(),
+                    canSpam = false,
+                    canViewMessageViewed = false
+                )
+            }
+        } else {
+            view?.finishActionMode()
+        }
+    }
+
+    private fun resolveToolbarSubtitle() {
+        view?.displayToolbarSubtitle(subtitle)
+    }
+
+    internal fun hideTypingMessageOrUploading() {
+        view?.hideTypingMessageOrUploading()
+    }
+
+    private fun checkLongpoll() {
+        if (accountId != ISettings.IAccountsSettings.INVALID_ID) {
+            longpollManager.keepAlive(accountId)
+        }
+    }
+
+    override fun onGuiResumed() {
+        super.onGuiResumed()
+        checkLongpoll()
+        Processors.realtimeMessages
+            .registerNotificationsInterceptor(generatedId, Pair(messagesOwnerId, peerId))
+        resolveKeepScreenOn()
+    }
+
+    override fun onGuiPaused() {
+        super.onGuiPaused()
+        checkLongpoll()
+        Processors.realtimeMessages.unregisterNotificationsInterceptor(generatedId)
+        if (isKeepScreenOn) {
+            view?.setupKeepScreenOn(false)
+            isKeepScreenOn = false
+        }
+    }
+
+    private fun tryToRestoreDraftMessage(ignoreBody: Boolean) {
+        appendJob(
+            Stores.instance
+                .messages()
+                .findDraftMessage(messagesOwnerId, peerId)
+                .fromIOToMain(
+                    { draft ->
+                        if (draft != null) {
+                            onDraftMessageRestored(draft, ignoreBody)
+                        }
+                    },
+                    { logThrowable("ChatPresenter", it) })
+        )
+    }
+
+    private fun calculateAttachmentsCount(message: EditedMessage): Int {
+        var count = 0
+
+        for (entry in message.attachments) {
+            if (entry.attachment is FwdMessages) {
+                if (entry.attachment.fwds.nonNullNoEmpty()) {
+                    count += entry.attachment.fwds.size
+                }
+            } else if (entry.attachment !is Upload) {
+                count++
+            }
+        }
+
+        return count
+    }
+
+    private fun isReplyMessageCanVoice(): Boolean {
+        if (draftMessage.dbAttachmentsCount > 0) {
+            return false
+        }
+        var outConfigCount = 0
+        for (model in outConfig.models) {
+            if (model is FwdMessages) {
+                outConfigCount += model.fwds.size
+                for (i in model.fwds) {
+                    if (i.peerId != peerId) {
+                        return false
+                    }
+                }
+            } else {
+                return false
+            }
+        }
+
+        return outConfigCount == 1
+    }
+
+    private fun calculateAttachmentsCount(): Int {
+        var outConfigCount = 0
+        for (model in outConfig.models) {
+            if (model is FwdMessages) {
+                outConfigCount += model.fwds.size
+            } else {
+                outConfigCount++
+            }
+        }
+
+        return outConfigCount + draftMessage.dbAttachmentsCount
+    }
+
+    private fun onDraftMessageRestored(message: DraftMessage, ignoreBody: Boolean) {
+        if (draftMessage.text.isNullOrEmpty()) {
+            draftMessage.setDbAttachmentsCount(message.attachmentsCount)
+            draftMessage.setCmId(message.cmId)
+
+            if (!ignoreBody) {
+                draftMessage.setText(message.text)
+            }
+        }
+
+        resolveAttachmentsCounter()
+        resolvePrimaryButton()
+        resolveDraftMessageText()
+    }
+
+    fun resetDraftMessage() {
+        draftMessage.setText(null)
+        resolvePrimaryButton()
+        resolveDraftMessageText()
+    }
+
+    private fun resolveAccountHotSwapSupport() {
+        if (!Peer.isGroupChat(peerId)) {
+            toggleSupportAccountHotSwap()
+        }
+    }
+
+    override fun onDestroyed() {
+        stickersWordsDisplayDisposable.cancel()
+        cacheLoadingDisposable.cancel()
+        netLoadingDisposable.cancel()
+        fetchConversationDisposable.cancel()
+        waitReactionUpdateDisposable.cancel()
+
+        saveDraftMessageBody()
+
+        toolbarSubtitleHandler.release()
+
+        recordingLookup.stop()
+        recordingLookup.setCallback(null)
+
+        textingNotifier.shutdown()
+        super.onDestroyed()
+    }
+
+    fun saveDraftMessageBody() {
+        Stores.instance
+            .messages()
+            .saveDraftMessageBody(messagesOwnerId, peerId, draftMessage.text)
+            .hiddenIO()
+    }
+
+    override fun onMessageClick(message: Message, position: Int, x: Int?, y: Int?) {
+        if (message.status == MessageStatus.ERROR) {
+            view?.showErrorSendDialog(message)
+        } else {
+            if (!readUnreadMessagesUpIfExists(message)) {
+                if (x != null && y != null) {
+                    resolvePopupMenu(message, position, x, y)
+                }
+            }
+        }
+    }
+
+    private fun readUnreadMessagesUpIfExists(message: Message): Boolean {
+        if (isHiddenAccount(messagesOwnerId) || isHiddenAccount(accountId)) return false
+
+        if (!message.isOut && message.cmId > lastReadId.incoming) {
+            lastReadId.incoming = message.cmId
+
+            view?.notifyDataChanged()
+
+            appendJob(
+                messagesRepository.markAsRead(messagesOwnerId, peer.id, message.messageId)
+                    .fromIOToMain(dummy()) { t -> showError(view, t) }
+            )
+            return true
+        }
+        return false
+    }
+
+    private fun readAllUnreadMessagesIfExists() {
+        if (isHiddenAccount(messagesOwnerId) || isHiddenAccount(accountId)) return
+        val last = if (data.nonNullNoEmpty()) data[0] else return
+
+        if (!last.isOut && last.cmId > lastReadId.incoming) {
+            lastReadId.incoming = last.cmId
+
+            view?.notifyDataChanged()
+
+            appendJob(
+                messagesRepository.markAsRead(messagesOwnerId, peer.id, last.messageId)
+                    .fromIOToMain(dummy()) { t -> showError(view, t) }
+            )
+        }
+    }
+
+    private fun resolvePopupMenu(message: Message, position: Int, x: Int, y: Int) {
+        if (isHiddenAccount(messagesOwnerId) || isHiddenAccount(accountId) || !Settings.get()
+                .main().isChat_popup_menu || countOfSelection(data) > 0
+        ) {
+            return
+        }
+        message.isSelected = true
+        safeNotifyItemChanged(position)
+
+        view?.showPopupOptions(
+            position,
+            x,
+            y,
+            canEdit(message),
+            canChangePin(),
+            canStar(message),
+            doStar(message),
+            !message.isOut,
+            message.isOut && Peer.isGroupChat(message.peerId)
+        )
+    }
+
+    fun fireMessageRestoreClick(message: Message) {
+        appendJob(
+            messagesRepository.restoreMessage(
+                messagesOwnerId,
+                message.peerId,
+                message.cmId
+            )
+                .fromIOToMain(
+                    { onMessagesRestoredSuccessfully(message.cmId, message.peerId) },
+                    { t -> showError(view, t) })
+        )
+    }
+
+    fun fireEditMessageResult(accompanyingModels: ModelsBundle) {
+        outConfig.setModels(accompanyingModels)
+
+        resolveAttachmentsCounter()
+        resolvePrimaryButton()
+    }
+
+    override fun onActionModeDeleteClick() {
+        super.onActionModeDeleteClick()
+        deleteSelectedMessages()
+    }
+
+    override fun onActionModeSpamClick() {
+        super.onActionModeSpamClick()
+        spamDelete()
+    }
+
+    fun fireActionModeStarClick() {
+        val importantIds = ArrayList<Int>(0)
+        val iterator = data.iterator()
+        var hasChanged = false
+        var isImportant = false
+        while (iterator.hasNext()) {
+            val message = iterator.next()
+            if (!message.isSelected) {
+                continue
+            }
+            if (!hasChanged) {
+                hasChanged = true
+                isImportant = message.isImportant
+            }
+            importantIds.add(message.messageId)
+        }
+        if (importantIds.nonNullNoEmpty()) {
+            appendJob(
+                messagesRepository.markAsImportant(
+                    messagesOwnerId,
+                    peer.id,
+                    importantIds,
+                    if (!isImportant) 1 else 0
+                ).fromIOToMain(dummy()) { t -> showError(view, t) }
+            )
+        }
+    }
+
+    /**
+     * Удаление отмеченных сообщений
+     * можно удалять сообщения в статусе
+     * STATUS_SENT - отправляем запрос на сервис, удаление из списка произойдет через longpoll
+     * STATUS_QUEUE || STATUS_ERROR - просто удаляем из БД и списка
+     * STATUS_WAITING_FOR_UPLOAD - отменяем "аплоад", удаляем из БД и списка
+     */
+    private fun deleteSelectedMessages() {
+        val sent = ArrayList<Message>(0)
+        val canDeleteForAll = ArrayList<Message>(0)
+        val canEditAndDeleteForAll = ArrayList<Message>(0)
+
+        var hasChanged = false
+        val iterator = data.iterator()
+
+        while (iterator.hasNext()) {
+            val message = iterator.next()
+
+            if (!message.isSelected) {
+                continue
+            }
+
+            when (message.status) {
+                MessageStatus.SENT -> {
+                    if (canDeleteForAll(message)) {
+                        canDeleteForAll.add(message)
+                        if (canEdit(message)) {
+                            canEditAndDeleteForAll.add(message)
+                        }
+                    } else {
+                        sent.add(message)
+                    }
+                }
+
+                MessageStatus.QUEUE, MessageStatus.ERROR, MessageStatus.SENDING -> {
+                    deleteMessageFromDbAsync(message)
+                    iterator.remove()
+                    hasChanged = true
+                }
+
+                MessageStatus.WAITING_FOR_UPLOAD -> {
+                    cancelWaitingForUploadMessage(message.cmId)
+                    deleteMessageFromDbAsync(message)
+                    iterator.remove()
+                    hasChanged = true
+                }
+
+                MessageStatus.EDITING -> {
+
+                }
+            }
+        }
+
+        if (sent.nonNullNoEmpty()) {
+            deleteSentImpl(sent, 0)
+        }
+
+        if (hasChanged) {
+            view?.notifyDataChanged()
+        }
+
+        if (canDeleteForAll.isNotEmpty()) {
+            view?.showDeleteForAllDialog(canDeleteForAll, canEditAndDeleteForAll)
+        }
+    }
+
+    private fun spamDelete() {
+        val sent = ArrayList<Int>(0)
+
+        var hasChanged = false
+        val iterator = data.iterator()
+
+        while (iterator.hasNext()) {
+            val message = iterator.next()
+
+            if (!message.isSelected) {
+                continue
+            }
+
+            when (message.status) {
+                MessageStatus.SENT -> {
+                    if (!message.isOut) {
+                        sent.add(message.cmId)
+                    }
+                }
+
+                MessageStatus.QUEUE, MessageStatus.ERROR, MessageStatus.SENDING -> {
+                    deleteMessageFromDbAsync(message)
+                    iterator.remove()
+                    hasChanged = true
+                }
+
+                MessageStatus.WAITING_FOR_UPLOAD -> {
+                    cancelWaitingForUploadMessage(message.cmId)
+                    deleteMessageFromDbAsync(message)
+                    iterator.remove()
+                    hasChanged = true
+                }
+
+                MessageStatus.EDITING -> {
+
+                }
+            }
+        }
+
+        if (sent.nonNullNoEmpty()) {
+            appendJob(
+                messagesRepository.deleteMessages(
+                    messagesOwnerId, peerId, sent,
+                    deleteForAll = false,
+                    spam = true
+                )
+                    .fromIOToMain(dummy()) { t -> showError(view, t) }
+            )
+        }
+
+        if (hasChanged) {
+            view?.notifyDataChanged()
+        }
+    }
+
+    private fun normalDelete(ids: Collection<Int>, forAll: Boolean) {
+        appendJob(
+            messagesRepository.deleteMessages(messagesOwnerId, peerId, ids, forAll, false)
+                .fromIOToMain(dummy()) { t -> showError(view, t) }
+        )
+    }
+
+    private fun deleteSentImpl(ids: MutableCollection<Message>, forAll: Int) {
+        if (forAll == 2) {
+            superDeleteSentImpl(ids)
+            return
+        }
+
+        val messages: ArrayList<Int> = ArrayList(ids.size)
+        for (tmp in ids) {
+            messages.add(tmp.cmId)
+        }
+        normalDelete(messages, forAll == 1)
+    }
+
+    private fun superDeleteEditRecursive(messages: ArrayList<Message>, result: ArrayList<Int>) {
+        if (messages.isEmpty()) {
+            if (result.nonNullNoEmpty()) {
+                normalDelete(result, true)
+            }
+            return
+        }
+        val message = messages.removeAt(0)
+        appendJob(
+            messagesRepository.editMessage(
+                messagesOwnerId, message, "Ragnarök",
+                emptyList(), false
+            )
+                .fromIOToMain({
+                    result.add(it.cmId)
+                    onMessageEdited(it)
+                    superDeleteEditRecursive(messages, result)
+                }, { onMessageEditFail(it) })
+        )
+    }
+
+    private fun superDeleteSentImpl(messages: MutableCollection<Message>) {
+        val tmp = ArrayList(messages)
+        val result = ArrayList<Int>()
+        superDeleteEditRecursive(tmp, result)
+    }
+
+    private fun canDeleteForAll(message: Message): Boolean {
+        return chatAdminsIds?.contains(accountId) == true || (message.isOut && /* Unixtime.now() - message.date < 24 * 60 * 60 && */ peerId != accountId)
+    }
+
+    private fun cancelWaitingForUploadMessage(cmId: Int) {
+        val destination = UploadDestination.forMessage(cmId, peerId)
+        uploadManager.cancelAll(messagesOwnerId, destination)
+    }
+
+    fun fireSendAgainClick(message: Message) {
+        appendJob(
+            messagesRepository.enqueueAgain(messagesOwnerId, peerId, message.cmId)
+                .fromIOToMain({ startSendService() }, { logThrowable("ChatPresenter", it) })
+        )
+    }
+
+    private fun deleteMessageFromDbAsync(message: Message) {
+        Stores.instance
+            .messages()
+            .deleteMessage(messagesOwnerId, message.cmId, message.peerId)
+            .hiddenIO()
+    }
+
+    fun fireErrorMessageDeleteClick(message: Message) {
+        val index = indexOf(message.cmId)
+        if (index != -1) {
+            data.removeAt(index)
+            view?.notifyItemsRemoved(index, 1)
+        }
+
+        deleteMessageFromDbAsync(message)
+    }
+
+    fun fireRefreshClick() {
+        fetchConversationThenCachedThenActual(true)
+    }
+
+    fun fireShortLinkClick(context: Context) {
+        PlaceFactory.getShortLinks(accountId).tryOpenWith(context)
+    }
+
+    fun fireShowProfile() {
+        view?.showUserWall(accountId, peerId)
+    }
+
+    fun fireLeaveChatClick() {
+        val chatId = Peer.toChatId(peerId)
+        val accountId = super.accountId
+
+        appendJob(
+            messagesRepository.removeChatMember(accountId, chatId, accountId)
+                .fromIOToMain(dummy()) { t -> showError(view, t) }
+        )
+    }
+
+    fun fireChatTitleClick() {
+        view?.showChatTitleChangeDialog(peer.getTitle())
+    }
+
+    fun fireChatMembersClick() {
+        view?.goToChatMembers(accountId, Peer.toChatId(peerId))
+    }
+
+    fun fireChatDownloadClick(context: Context, action: String) {
+        val downloadWork = OneTimeWorkRequest.Builder(ChatDownloadWorker::class)
+        val data = Data.Builder()
+        data.putLong(Extra.OWNER_ID, peerId)
+        data.putLong(Extra.ACCOUNT_ID, accountId)
+        data.putString(Extra.TITLE, conversation?.getDisplayTitle(context))
+        data.putString(Extra.ACTION, action)
+        downloadWork.setInputData(data.build())
+        WorkManager.getInstance(context).enqueue(downloadWork.build())
+    }
+
+    fun fireDialogAttachmentsClick() {
+        view?.goToConversationAttachments(accountId, peerId)
+    }
+
+    fun fireSearchClick() {
+        view?.goToSearchMessage(accountId, peer)
+    }
+
+    fun fireImageUploadSizeSelected(streams: List<Uri>, size: Int) {
+        uploadStreamsImpl(streams, size, false)
+    }
+
+    private fun uploadStreams(streams: List<Uri>, mime: String?) {
+        if (streams.isEmpty() || mime.isNullOrEmpty()) return
+
+        val size = Settings.get()
+            .main()
+            .uploadImageSize
+
+        val isVideo = ActivityUtils.isMimeVideo(mime)
+
+        if (size == null && !isVideo) {
+            view?.showImageSizeSelectDialog(streams)
+        } else {
+            uploadStreamsImpl(streams, size, isVideo)
+        }
+    }
+
+    private fun resolveCurrentKeyboard() {
+        view?.convertToKeyboard(conversation?.currentKeyboard)
+    }
+
+    private fun resolveResumePeer() {
+        view?.notifyChatResume(accountId, peerId, peer.getTitle(), peer.avaUrl)
+    }
+
+    private fun uploadStreamsImpl(streams: List<Uri>, size: Int?, isVideo: Boolean) {
+        outConfig.setUploadFiles(null)
+        outConfig.setUploadFilesMimeType(null)
+
+        view?.resetUploadImages()
+
+        if (draftMessage.cmId == null) {
+            draftMessage.setCmId(
+                Stores.instance
+                    .messages()
+                    .saveDraftMessageBody(messagesOwnerId, peerId, draftMessage.text)
+                    .syncSingleSafe()
+            )
+        }
+
+        val destination = if (isVideo) UploadDestination.forMessage(
+            draftMessage.cmId ?: return,
+            MessageMethod.VIDEO,
+            peerId
+        ) else UploadDestination.forMessage(draftMessage.cmId ?: return, peerId)
+        val intents = ArrayList<UploadIntent>(streams.size)
+
+        if (!isVideo) {
+            for (uri in streams) {
+                intents.add(
+                    UploadIntent(messagesOwnerId, destination)
+                        .setAutoCommit(true)
+                        .setFileUri(uri)
+                        .setSize(size ?: return)
+                )
+            }
+        } else {
+            for (uri in streams) {
+                intents.add(
+                    UploadIntent(messagesOwnerId, destination)
+                        .setAutoCommit(true)
+                        .setFileUri(uri)
+                )
+            }
+        }
+
+        uploadManager.enqueue(intents)
+    }
+
+    fun fireUploadCancelClick() {
+        outConfig.setUploadFiles(null)
+        outConfig.setUploadFilesMimeType(null)
+    }
+
+    private fun resolveInputImagesUploading() {
+        outConfig.uploadFiles.nonNullNoEmpty {
+            outConfig.uploadFilesMimeType.nonNullNoEmpty { s ->
+                uploadStreams(it, s)
+            }
+        }
+    }
+
+    fun fireMessagesLookup(message: Message) {
+        view?.goToMessagesLookup(accountId, message.peerId, message.cmId, message)
+    }
+
+    fun fireChatTitleTyped(newValue: String) {
+        val chatId = Peer.toChatId(peerId)
+
+        appendJob(
+            messagesRepository.editChat(messagesOwnerId, chatId, newValue)
+                .fromIOToMain(dummy()) { t -> showError(view, t) }
+        )
+    }
+
+    fun fireForwardToHereClick(messages: ArrayList<Message>) {
+        for (i in outConfig.models) {
+            if (i is FwdMessages) {
+                if (i.fwds.nonNullNoEmpty()) {
+                    for (p in i.fwds) {
+                        if (messages.contains(p)) {
+                            messages.remove(p)
+                        }
+                    }
+                }
+            }
+        }
+        if (messages.nonNullNoEmpty()) {
+            outConfig.models.append(FwdMessages(messages))
+        }
+
+        resolveAttachmentsCounter()
+        resolvePrimaryButton()
+    }
+
+    fun fireForwardToAnotherClick(messages: ArrayList<Message>) {
+        view?.forwardMessagesToAnotherConversation(messages, messagesOwnerId)
+    }
+
+    override fun onActionModeForwardClick() {
+        val selected = getSelected(data)
+        if (selected.isNotEmpty()) {
+            view?.displayForwardTypeSelectDialog(selected)
+        }
+    }
+
+    private fun resolveOptionMenu() {
+        val chat = isGroupChat
+
+        view?.configOptionMenu(
+            chat,
+            chat,
+            chat,
+            !chronologyInvert,
+            Peer.getType(peerId) != PeerType.CHAT,
+            chat
+        )
+    }
+
+    override fun saveState(outState: Bundle) {
+        super.saveState(outState)
+        outState.putLong(SAVE_ID, generatedId)
+        outState.putParcelable(SAVE_PEER, peer)
+        outState.putString(SAVE_DRAFT_MESSAGE_TEXT, draftMessage.text)
+        outState.putInt(SAVE_DRAFT_MESSAGE_ATTACHMENTS_COUNT, draftMessage.dbAttachmentsCount)
+        outState.putParcelable(SAVE_CONFIG, outConfig)
+        outState.putParcelable(SAVE_CAMERA_FILE_URI, currentPhotoCameraUri)
+
+        draftMessage.cmId?.let {
+            outState.putInt(SAVE_DRAFT_CM_ID, it)
+        }
+    }
+
+    private fun restoreFromInstanceState(state: Bundle) {
+        draftMessage.clear()
+        draftMessage.setText(state.getString(SAVE_DRAFT_MESSAGE_TEXT))
+        draftMessage.setDbAttachmentsCount(state.getInt(SAVE_DRAFT_MESSAGE_ATTACHMENTS_COUNT))
+
+        if (state.containsKey(SAVE_DRAFT_CM_ID)) {
+            draftMessage.setCmId(state.getInt(SAVE_DRAFT_CM_ID))
+        }
+    }
+
+    private fun checkGraffitiMessage(filePath: Sticker.LocalSticker): Flow<IAttachmentToken?> {
+        if (filePath.path.nonNullNoEmpty()) {
+            val docsApi = Includes.networkInterfaces.vkDefault(accountId).docs()
+            return docsApi.getUploadServer(
+                if (filePath.isAnimated) null else "graffiti",
+                if (messagesOwnerId < 0) abs(messagesOwnerId) else null
+            )
+                .flatMapConcat { server ->
+                    val file = File(filePath.path)
+                    var inputSource: Source? = null
+                    try {
+                        inputSource = file.source()
+                        Includes.networkInterfaces.uploads()
+                            .uploadDocumentRx(
+                                server.url ?: throw NotFoundException("Upload url empty!"),
+                                if (filePath.isAnimated) filePath.animationName else file.name,
+                                inputSource,
+                                file.length(),
+                                null
+                            )
+                            .onCompletion { safelyClose(inputSource) }
+                            .flatMapConcat { uploadDto ->
+                                if (uploadDto.file.isNullOrEmpty()) {
+                                    toFlowThrowable(NotFoundException("VK doesn't upload this file"))
+                                } else {
+                                    docsApi
+                                        .save(uploadDto.file, null, null)
+                                        .map { dtos ->
+                                            if (dtos.type.isEmpty()) {
+                                                throw NotFoundException("Unable to save graffiti message")
+                                            } else {
+                                                val dto = dtos.doc
+                                                val token = AttachmentsTokenCreator.ofDocument(
+                                                    dto.id,
+                                                    dto.ownerId,
+                                                    dto.accessKey
+                                                )
+                                                token
+                                            }
+                                        }
+                                }
+                            }
+                    } catch (e: FileNotFoundException) {
+                        safelyClose(inputSource)
+                        toFlowThrowable(e)
+                    }
+                }
+        }
+        return toFlow(null)
+    }
+
+    fun fireSendMyStickerClick(file: Sticker.LocalSticker) {
+        if (Settings.get().main().scrollToBeginningWhenSentInChats(peerId)) {
+            view?.scrollTo(0)
+        }
+        netLoadingDisposable += checkGraffitiMessage(file)
+            .fromIOToMain({
+                if (it != null && it is AttachmentTokens.AttachmentToken) {
+                    val builder = SaveMessageBuilder(messagesOwnerId, peerId)
+
+                    val fwds = ArrayList<Message>()
+                    for (model in outConfig.models) {
+                        if (model is FwdMessages) {
+                            fwds.addAll(model.fwds)
+                        }
+                    }
+                    if (fwds.size == 1) {
+                        builder.setForwardMessages(fwds)
+                        outConfig.models.clear()
+                        view?.resetInputAttachments()
+                        resolveAttachmentsCounter()
+                    }
+
+                    if (!file.isAnimated) {
+                        val graffiti = Graffiti().setId(it.id).setOwner_id(it.ownerId)
+                            .setAccess_key(it.accessKey)
+                        builder.attach(graffiti)
+                        sendMessage(builder)
+                    } else {
+                        val doc = Document(it.id, it.ownerId).setAccessKey(it.accessKey)
+                        builder.attach(doc)
+                        sendMessage(builder)
+                    }
+                }
+            }, { onConversationFetchFail(it) })
+    }
+
+    fun fireStickerSendClick(sticker: Sticker) {
+        if (Settings.get().main().scrollToBeginningWhenSentInChats(peerId)) {
+            view?.scrollTo(0)
+        }
+        val builder = SaveMessageBuilder(messagesOwnerId, peerId).attach(sticker)
+
+        val fwds = ArrayList<Message>()
+        for (model in outConfig.models) {
+            if (model is FwdMessages) {
+                fwds.addAll(model.fwds)
+            }
+        }
+        if (fwds.size == 1) {
+            builder.setForwardMessages(fwds)
+            outConfig.models.clear()
+            view?.resetInputAttachments()
+            resolveAttachmentsCounter()
+        }
+        sendMessage(builder)
+    }
+
+    fun fireReactionLongClicked(reactionId: Int?, cmId: Int, peerId: Long) {
+        view?.showReactedPeers(accountId, reactionId, cmId, peerId)
+    }
+
+    fun fireReactionClicked(reactionId: Int?, cmId: Int, peerId: Long) {
+        if (isHiddenAccount(messagesOwnerId) || isHiddenAccount(accountId)) {
+            return
+        }
+        netLoadingDisposable += messagesRepository.sendOrDeleteReaction(
+            messagesOwnerId,
+            peerId,
+            cmId,
+            reactionId
+        )
+            .fromIOToMain({
+                waitReactionUpdateDisposable.cancel()
+                waitReactionUpdateDisposable += delayTaskFlow(1000)
+                    .toMain {
+                        val res = indexOf(cmId)
+                        if (res != -1) {
+                            data[res].setReactionEditMode(false)
+                            if (data[res].reactions == null) {
+                                data[res].setReactions(ArrayList())
+                            }
+                            if (reactionId != null) {
+                                val reaction = data[res].getReactionById(reactionId)
+                                if (reaction != null) {
+                                    reaction.setCount(reaction.count + 1)
+                                } else {
+                                    data[res].reactions?.add(
+                                        Reaction().setReactionId(reactionId).setCount(1)
+                                    )
+                                }
+                                if (data[res].reactionId != 0) {
+                                    data[res].getReactionById(data[res].reactionId)?.let {
+                                        it.setCount(it.count - 1)
+                                        if (it.count <= 0) {
+                                            data[res].getReactionIndexById(data[res].reactionId)
+                                                ?.let { it1 -> data[res].reactions?.removeAt(it1) }
+                                        }
+                                    }
+                                }
+                                data[res].setReactionId(reactionId)
+                            } else if (data[res].reactionId != 0) {
+                                val reaction = data[res].getReactionById(data[res].reactionId)
+                                reaction?.let {
+                                    reaction.setCount(reaction.count - 1)
+                                    if (reaction.count <= 0) {
+                                        data[res].getReactionIndexById(data[res].reactionId)
+                                            ?.let { it1 -> data[res].reactions?.removeAt(it1) }
+                                    }
+                                }
+                                data[res].setReactionId(0)
+                            }
+                            view?.notifyItemsChanged(res, 1)
+                        }
+                    }
+            }, { onConversationFetchFail(it) })
+    }
+
+    fun fireBotSendClick(item: Keyboard.Button, context: Context) {
+        if (item.type == "open_link") {
+            LinkHelper.openUrl(context, accountId, item.link)
+            return
+        }
+        if (Settings.get().main().scrollToBeginningWhenSentInChats(peerId)) {
+            view?.scrollTo(0)
+        }
+        val builder =
+            SaveMessageBuilder(messagesOwnerId, peerId).setPayload(item.payload).setText(item.label)
+        sendMessage(builder)
+    }
+
+    fun fireGenerateInviteLink() {
+        netLoadingDisposable += utilsInteractor.getInviteLink(accountId, peerId, 0)
+            .fromIOToMain({
+                it.link?.let { it1 -> view?.copyToClipBoard(it1) }
+            }, { onConversationFetchFail(it) })
+    }
+
+    fun fireSendClickFromAttachments() {
+        fireSendClick()
+    }
+
+    private var edited: EditedMessage? = null
+
+    fun fireActionModeEditClick() {
+        val m = data.find {
+            it.isSelected
+        }
+
+        edited = if (m != null) EditedMessage(m) else null
+
+        resolveDraftMessageText()
+        resolveAttachmentsCounter()
+        resolveEditedMessageViews()
+        resolvePrimaryButton()
+    }
+
+    private fun cancelMessageEditing(): Boolean {
+        edited?.run {
+            val destination = UploadDestination.forMessage(message.cmId, message.peerId)
+
+            edited = null
+            resolveDraftMessageText()
+            resolveAttachmentsCounter()
+            resolveEditedMessageViews()
+            resolvePrimaryButton()
+
+            uploadManager.cancelAll(accountId, destination)
+            return true
+        }
+
+        return false
+    }
+
+    fun fireCancelEditingClick() {
+        cancelMessageEditing()
+    }
+
+    fun onBackPressed(): Boolean {
+        return !cancelMessageEditing()
+    }
+
+    fun fireEditMessageSaveClick() {
+        edited?.run {
+            val models = ArrayList<AbsModel>()
+            var keepForward = false
+
+            for (entry in attachments) {
+                when (entry.attachment) {
+                    is FwdMessages -> keepForward = true
+                    is Upload -> {
+                        view?.showError(R.string.upload_not_resolved_exception_message)
+                        return
+                    }
+
+                    else -> models.add(entry.attachment)
+                }
+            }
+
+            appendJob(
+                messagesRepository.editMessage(accountId, message, text, models, keepForward)
+                    .fromIOToMain({ onMessageEdited(it) }, { t -> onMessageEditFail(t) })
+            )
+        }
+    }
+
+    private fun onMessageEditFail(throwable: Throwable) {
+        showError(view, throwable)
+    }
+
+    private fun onMessageEdited(message: Message) {
+        edited = null
+        resolveAttachmentsCounter()
+        resolveDraftMessageText()
+        resolveEditedMessageViews()
+        resolvePrimaryButton()
+
+        val index = data.indexOfFirst {
+            it.cmId == message.cmId
+        }
+
+        if (index != -1) {
+            data[index] = message
+            view?.notifyItemsChanged(index, 1)
+        }
+    }
+
+    fun fireEditAttachmentRetry(entry: AttachmentEntry) {
+        fireEditAttachmentRemoved(entry)
+        if (entry.attachment is Upload) {
+            val upl = entry.attachment
+            val intents: MutableList<UploadIntent> = ArrayList()
+            intents.add(
+                UploadIntent(accountId, upl.destination)
+                    .setSize(upl.size)
+                    .setAutoCommit(upl.isAutoCommit)
+                    .setFileId(upl.fileId)
+                    .setFileUri(upl.fileUri)
+            )
+            uploadManager.enqueue(intents)
+        }
+    }
+
+    fun fireEditAttachmentRemoved(entry: AttachmentEntry) {
+        if (entry.attachment is Upload) {
+            uploadManager.cancel(entry.attachment.getObjectId())
+            return
+        }
+
+        edited?.run {
+            val index = attachments.indexOf(entry)
+            if (index != -1) {
+                attachments.removeAt(index)
+                view?.notifyEditAttachmentRemoved(index)
+                resolveAttachmentsCounter()
+                resolvePrimaryButton()
+            }
+        }
+    }
+
+    fun fireEditAddImageClick() {
+        view?.startImagesSelection(accountId, messagesOwnerId)
+    }
+
+    fun fireShowChatMembers() {
+        view?.showChatMembers(accountId, Peer.toChatId(peerId))
+    }
+
+    fun fireLongAvatarClick(uId: Long) {
+        if (uId > 0) {
+            netLoadingDisposable += Repository.owners.getFullUserInfo(accountId, uId, FetchMode.NET)
+                .fromIOToMain { info ->
+                    val domain = info.first?.domain
+                    val domainTmp: String = if (domain.isNullOrEmpty())
+                        "@id$uId,"
+                    else
+                        "@$domain,"
+                    view?.appendMessageText(domainTmp)
+                }
+        }
+    }
+
+    fun fireFilePhotoForUploadSelected(file: String?, imageSize: Int) {
+        edited?.run {
+            val destination = UploadDestination.forMessage(message.cmId, message.peerId)
+            val intent = UploadIntent(accountId, destination)
+                .setAutoCommit(false)
+                .setFileUri(file?.toUri()).setSize(imageSize)
+            uploadManager.enqueue(listOf(intent))
+        }
+    }
+
+    fun fireFileVideoForUploadSelected(file: String?) {
+        edited?.run {
+            val destination =
+                UploadDestination.forMessage(
+                    message.cmId,
+                    MessageMethod.VIDEO,
+                    message.peerId
+                )
+            val intent = UploadIntent(accountId, destination)
+                .setAutoCommit(false)
+                .setFileUri(file?.toUri())
+            uploadManager.enqueue(listOf(intent))
+        }
+    }
+
+    fun fireFileAudioForUploadSelected(file: String?) {
+        edited?.run {
+            val destination =
+                UploadDestination.forMessage(
+                    message.cmId,
+                    MessageMethod.AUDIO,
+                    message.peerId
+                )
+            val intent = UploadIntent(accountId, destination)
+                .setAutoCommit(false)
+                .setFileUri(file?.toUri())
+            uploadManager.enqueue(listOf(intent))
+        }
+    }
+
+    fun fireCompressSettings(context: Context) {
+        if (isGroupChat) {
+            view?.openPollCreationWindow(accountId, messagesOwnerId)
+            return
+        }
+        MaterialAlertDialogBuilder(context)
+            .setTitle(context.getString(R.string.select_image_size_title))
+            .setSingleChoiceItems(
+                R.array.array_image_sizes_settings_names,
+                Settings.get().main().uploadImageSizePref
+            ) { dialogInterface, j ->
+                Settings.get().main().uploadImageSize = j
+                dialogInterface.dismiss()
+            }
+            .setCancelable(true)
+            .setNegativeButton(R.string.button_cancel, null)
+            .show()
+    }
+
+    fun fireEditLocalPhotosSelected(localPhotos: List<LocalPhoto>, imageSize: Int) {
+        edited?.run {
+            if (localPhotos.isNotEmpty()) {
+                val destination =
+                    UploadDestination.forMessage(message.cmId, message.peerId)
+
+                val intents = localPhotos.map {
+                    UploadIntent(accountId, destination).apply {
+                        pAutoCommit = false
+                        fileId = it.imageId
+                        pFileUri = it.fullImageUri
+                        size = imageSize
+                    }
+                }
+
+                uploadManager.enqueue(intents)
+            }
+        }
+    }
+
+    fun fireEditLocalVideoSelected(video: LocalVideo) {
+        edited?.run {
+            val destination =
+                UploadDestination.forMessage(
+                    message.cmId,
+                    MessageMethod.VIDEO,
+                    message.peerId
+                )
+
+            val intents = UploadIntent(accountId, destination).apply {
+                pAutoCommit = false
+                pFileUri = video.data
+            }
+
+            uploadManager.enqueue(listOf(intents))
+        }
+    }
+
+    fun fireEditAttachmentsSelected(models: List<AbsModel>) {
+        edited?.run {
+            if (models.isNotEmpty()) {
+                val additional = models.map {
+                    AttachmentEntry(true, it)
+                }
+
+                val sizeBefore = attachments.size
+                attachments.addAll(additional)
+                view?.notifyEditAttachmentsAdded(sizeBefore, additional.size)
+                resolveAttachmentsCounter()
+                resolvePrimaryButton()
+            }
+        }
+    }
+
+    fun fireUnpinClick() {
+        doPin(null)
+    }
+
+    private fun doPin(message: Message?) {
+        appendJob(
+            messagesRepository.pinMessage(accountId, peerId, message)
+                .fromIOToMain(dummy()) { onPinFail(it) }
+        )
+    }
+
+    fun fireActionModePinClick() {
+        val message = data.find { it.isSelected }
+        doPin(message)
+    }
+
+    private fun onPinFail(throwable: Throwable) {
+        showError(view, throwable)
+    }
+
+    fun onEditAddVideoClick() {
+        view?.startVideoSelection(accountId, messagesOwnerId)
+    }
+
+    fun onEditAddAudioClick() {
+        view?.startAudioSelection(accountId)
+    }
+
+    fun onEditAddDocClick() {
+        view?.startDocSelection(accountId)
+    }
+
+    fun fireEditCameraClick() {
+        try {
+            val file = FileUtil.createImageFile()
+            currentPhotoCameraUri =
+                file.let { FileUtil.getExportedUriForFile(applicationContext, it) }
+            currentPhotoCameraUri?.run {
+                view?.startCamera(this)
+            }
+        } catch (e: IOException) {
+            view?.showError(e.message)
+        }
+    }
+
+    fun fireEditPhotoMade(size: Int) {
+        val uri = currentPhotoCameraUri
+        currentPhotoCameraUri = null
+
+        applicationContext.sendBroadcast(
+            @Suppress("deprecation")
+            Intent(Intent.ACTION_MEDIA_SCANNER_SCAN_FILE, uri)
+        )
+
+        val madePhoto = LocalPhoto().setFullImageUri(uri)
+        fireEditLocalPhotosSelected(listOf(madePhoto), size)
+    }
+
+    fun fireDeleteForAllClick(ids: ArrayList<Message>) {
+        deleteSentImpl(ids, 1)
+    }
+
+    fun fireDeleteSuper(ids: ArrayList<Message>) {
+        deleteSentImpl(ids, 2)
+    }
+
+    private fun resolveKeepScreenOn() {
+        if (isKeepScreenOn != isRecordingNow) {
+            isKeepScreenOn = isRecordingNow
+            view?.setupKeepScreenOn(isKeepScreenOn)
+        }
+    }
+
+    fun fireDeleteForMeClick(ids: ArrayList<Message>) {
+        deleteSentImpl(ids, 0)
+    }
+
+    fun fireScrollToEnd() {
+        if (canLoadMore()) {
+            requestMore()
+        }
+    }
+
+    private class ToolbarSubtitleHandler(presenter: ChatPresenter) :
+        Handler(Looper.getMainLooper()) {
+
+        var reference: WeakReference<ChatPresenter> = WeakReference(presenter)
+
+        override fun handleMessage(msg: android.os.Message) {
+            reference.get()?.run {
+                when (msg.what) {
+                    RESTORE_TOLLBAR -> hideTypingMessageOrUploading()
+                }
+            }
+        }
+
+        fun release() {
+            removeMessages(RESTORE_TOLLBAR)
+        }
+
+        fun restoreToolbarWithDelay() {
+            sendEmptyMessageDelayed(RESTORE_TOLLBAR, 3000)
+        }
+
+        companion object {
+            const val RESTORE_TOLLBAR = 12
+        }
+    }
+
+    companion object {
+        private val IDGEN = AtomicLong()
+        private const val SAVE_ID = "save_presenter_chat_id"
+
+        private const val COUNT = 30
+
+        private const val SAVE_PEER = "save_peer"
+        private const val SAVE_DRAFT_MESSAGE_TEXT = "save_draft_message_text"
+        private const val SAVE_DRAFT_MESSAGE_ATTACHMENTS_COUNT =
+            "save_draft_message_attachments_count"
+        private const val SAVE_DRAFT_CM_ID = "save_draft_cm_id"
+        private const val SAVE_CONFIG = "save_config"
+        private const val SAVE_CAMERA_FILE_URI = "save_camera_file_uri"
+    }
+}

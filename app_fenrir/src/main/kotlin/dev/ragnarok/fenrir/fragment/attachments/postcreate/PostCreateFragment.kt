@@ -1,0 +1,161 @@
+package dev.ragnarok.fenrir.fragment.attachments.postcreate
+
+import android.net.Uri
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.Menu
+import android.view.MenuInflater
+import android.view.MenuItem
+import android.view.View
+import android.view.ViewGroup
+import androidx.core.view.MenuProvider
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import dev.ragnarok.fenrir.Extra
+import dev.ragnarok.fenrir.R
+import dev.ragnarok.fenrir.activity.ActivityFeatures
+import dev.ragnarok.fenrir.activity.MainActivity
+import dev.ragnarok.fenrir.dialog.ImageSizeAlertDialog
+import dev.ragnarok.fenrir.fragment.attachments.abspostedit.AbsPostEditFragment
+import dev.ragnarok.fenrir.getParcelableArrayListCompat
+import dev.ragnarok.fenrir.getParcelableCompat
+import dev.ragnarok.fenrir.model.EditingPostType
+import dev.ragnarok.fenrir.model.ModelsBundle
+import dev.ragnarok.fenrir.model.WallEditorAttrs
+import dev.ragnarok.fenrir.settings.Settings
+import kotlin.math.max
+
+class PostCreateFragment : AbsPostEditFragment<PostCreatePresenter, IPostCreateView>(),
+    IPostCreateView, MenuProvider {
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        val root = super.onCreateView(inflater, container, savedInstanceState)
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, windowInsets ->
+            val insets =
+                windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            root.findViewById<View>(R.id.toolbar)?.setPadding(0, insets.top, 0, 0)
+            if (requireActivity() !is MainActivity || !Settings.get().main().is_side_navigation) {
+                val imeFixedBottom =
+                    if (windowInsets.isVisible(WindowInsetsCompat.Type.ime())) max(
+                        windowInsets.getInsets(
+                            WindowInsetsCompat.Type.ime()
+                        ).bottom, insets.bottom
+                    ) else insets.bottom
+                root.setPadding(0, 0, 0, imeFixedBottom)
+            }
+            WindowInsetsCompat.CONSUMED
+        }
+        return root
+    }
+
+    override fun getPresenterFactory(saveInstanceState: Bundle?): PostCreatePresenter {
+        val accountId = requireArguments().getLong(Extra.ACCOUNT_ID)
+        val ownerId = requireArguments().getLong(Extra.OWNER_ID)
+        @EditingPostType val type = requireArguments().getInt(EXTRA_EDITING_TYPE)
+        val bundle: ModelsBundle? = requireArguments().getParcelableCompat(Extra.BUNDLE)
+        val attrs: WallEditorAttrs = requireArguments().getParcelableCompat(Extra.ATTRS)!!
+        val links = requireArguments().getString(Extra.BODY)
+        val mime = requireArguments().getString(Extra.TYPE)
+        val streams = requireArguments().getParcelableArrayListCompat<Uri>(EXTRA_STREAMS)
+        requireArguments().remove(EXTRA_STREAMS) // only first start
+        requireArguments().remove(Extra.BODY)
+        return PostCreatePresenter(
+            accountId,
+            ownerId,
+            type,
+            bundle,
+            attrs,
+            streams,
+            links,
+            mime,
+            saveInstanceState
+        )
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        requireActivity().addMenuProvider(this, viewLifecycleOwner)
+    }
+
+    override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
+        menuInflater.inflate(R.menu.menu_attchments, menu)
+    }
+
+    override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
+        if (menuItem.itemId == R.id.ready) {
+            presenter?.fireReadyClick()
+            return true
+        }
+        return false
+    }
+
+    override fun onResume() {
+        super.onResume()
+        ActivityFeatures.Builder()
+            .begin()
+            .setHideNavigationMenu(true)
+            .build()
+            .apply(requireActivity())
+    }
+
+    override fun displayUploadUriSizeDialog(uris: List<Uri>) {
+        ImageSizeAlertDialog.Builder(requireActivity())
+            .setOnSelectedCallback(object : ImageSizeAlertDialog.OnSelectedCallback {
+                override fun onSizeSelected(size: Int) {
+                    presenter?.fireUriUploadSizeSelected(
+                        uris,
+                        size
+                    )
+                }
+            })
+            .setOnCancelCallback(object : ImageSizeAlertDialog.OnCancelCallback {
+                override fun onCancel() {
+                    presenter?.fireUriUploadCancelClick()
+                }
+            })
+            .show()
+    }
+
+    override fun goBack() {
+        requireActivity().onBackPressedDispatcher.onBackPressed()
+    }
+
+    override fun onResult() {
+        presenter?.fireReadyClick()
+    }
+
+    override fun onBackPressed(): Boolean {
+        presenter?.fireBackPressed()
+        return true
+    }
+
+    companion object {
+        private const val EXTRA_EDITING_TYPE = "editing_type"
+        private const val EXTRA_STREAMS = "streams"
+        fun newInstance(args: Bundle?): PostCreateFragment {
+            val fragment = PostCreateFragment()
+            fragment.arguments = args
+            return fragment
+        }
+
+        fun buildArgs(
+            accountId: Long, ownerId: Long, @EditingPostType editingType: Int,
+            bundle: ModelsBundle?, attrs: WallEditorAttrs,
+            streams: ArrayList<Uri>?, body: String?, mime: String?
+        ): Bundle {
+            val args = Bundle()
+            args.putInt(EXTRA_EDITING_TYPE, editingType)
+            args.putParcelableArrayList(EXTRA_STREAMS, streams)
+            args.putLong(Extra.ACCOUNT_ID, accountId)
+            args.putLong(Extra.OWNER_ID, ownerId)
+            args.putString(Extra.BODY, body)
+            args.putParcelable(Extra.BUNDLE, bundle)
+            args.putParcelable(Extra.ATTRS, attrs)
+            args.putString(Extra.TYPE, mime)
+            return args
+        }
+    }
+}

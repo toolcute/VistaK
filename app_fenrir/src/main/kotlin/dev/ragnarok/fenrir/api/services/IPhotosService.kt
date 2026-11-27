@@ -1,0 +1,564 @@
+package dev.ragnarok.fenrir.api.services
+
+import dev.ragnarok.fenrir.api.model.Items
+import dev.ragnarok.fenrir.api.model.VKApiComment
+import dev.ragnarok.fenrir.api.model.VKApiPhoto
+import dev.ragnarok.fenrir.api.model.VKApiPhotoAlbum
+import dev.ragnarok.fenrir.api.model.VKApiPhotoTags
+import dev.ragnarok.fenrir.api.model.response.BaseResponse
+import dev.ragnarok.fenrir.api.model.response.DefaultCommentsResponse
+import dev.ragnarok.fenrir.api.model.response.UploadChatPhotoResponse
+import dev.ragnarok.fenrir.api.model.response.UploadOwnerPhotoResponse
+import dev.ragnarok.fenrir.api.model.server.VKApiChatPhotoUploadServer
+import dev.ragnarok.fenrir.api.model.server.VKApiOwnerPhotoUploadServer
+import dev.ragnarok.fenrir.api.model.server.VKApiPhotoMessageServer
+import dev.ragnarok.fenrir.api.model.server.VKApiUploadServer
+import dev.ragnarok.fenrir.api.model.server.VKApiWallUploadServer
+import dev.ragnarok.fenrir.api.rest.IServiceRest
+import kotlinx.coroutines.flow.Flow
+
+class IPhotosService : IServiceRest() {
+    //https://vk.ru/dev/photos.deleteAlbum
+    fun deleteAlbum(
+        albumId: Int,
+        groupId: Long?
+    ): Flow<BaseResponse<Int>> {
+        return rest.request(
+            "photos.deleteAlbum", form(
+                "album_id" to albumId,
+                "group_id" to groupId
+            ), baseInt
+        )
+    }
+
+    //https://vk.ru/dev/photos.restore
+    fun restore(
+        ownerId: Long?,
+        photoId: Int
+    ): Flow<BaseResponse<Int>> {
+        return rest.request(
+            "photos.restore", form(
+                "owner_id" to ownerId,
+                "photo_id" to photoId
+            ), baseInt
+        )
+    }
+
+    //https://vk.ru/dev/photos.delete
+    fun delete(
+        ownerId: Long?,
+        photoId: Int
+    ): Flow<BaseResponse<Int>> {
+        return rest.request(
+            "photos.delete", form(
+                "owner_id" to ownerId,
+                "photo_id" to photoId
+            ), baseInt
+        )
+    }
+
+    //https://vk.ru/dev/photos.deleteComment
+    fun deleteComment(
+        ownerId: Long?,
+        commentId: Int
+    ): Flow<BaseResponse<Int>> {
+        return rest.request(
+            "photos.deleteComment", form(
+                "owner_id" to ownerId,
+                "comment_id" to commentId
+            ), baseInt
+        )
+    }
+
+    //https://vk.ru/dev/photos.restoreComment
+    fun restoreComment(
+        ownerId: Long?,
+        commentId: Int
+    ): Flow<BaseResponse<Int>> {
+        return rest.request(
+            "photos.restoreComment", form(
+                "owner_id" to ownerId,
+                "comment_id" to commentId
+            ), baseInt
+        )
+    }
+
+    //https://vk.ru/dev/photos.getComments
+    fun getComments(
+        ownerId: Long?,
+        photoId: Int,
+        needLikes: Int?,
+        startCommentId: Int?,
+        offset: Int?,
+        count: Int?,
+        sort: String?,
+        accessKey: String?,
+        extended: Int?,
+        fields: String?
+    ): Flow<BaseResponse<DefaultCommentsResponse>> {
+        return rest.request(
+            "photos.getComments",
+            form(
+                "owner_id" to ownerId,
+                "photo_id" to photoId,
+                "need_likes" to needLikes,
+                "start_comment_id" to startCommentId,
+                "offset" to offset,
+                "count" to count,
+                "sort" to sort,
+                "access_key" to accessKey,
+                "extended" to extended,
+                "fields" to fields
+            ),
+            base(DefaultCommentsResponse.serializer())
+        )
+    }
+
+    /**
+     * Edits a comment on a photo.
+     *
+     * @param ownerId     ID of the user or community that owns the photo. Current user id is used by default
+     * @param commentId   Comment ID.
+     * @param message     New text of the comment.
+     * @param attachments (Required if message is not set.) List of objects attached to the post, in the following format:
+     * {type}{owner_id}_{media_id},{type}{owner_id}_{media_id}
+     * {type} — Type of media attachment:
+     * photo — photo
+     * video — video
+     * audio — audio
+     * doc — document
+     * {owner_id} — Media attachment owner ID.
+     * {media_id} — Media attachment ID.
+     * Example:
+     * photo100172_166443618,photo66748_265827614
+     * List of comma-separated words
+     * @return 1
+     */
+    fun editComment(
+        ownerId: Long?,
+        commentId: Int,
+        message: String?,
+        attachments: String?
+    ): Flow<BaseResponse<Int>> {
+        return rest.request(
+            "photos.editComment", form(
+                "owner_id" to ownerId,
+                "comment_id" to commentId,
+                "message" to message,
+                "attachments" to attachments
+            ), baseInt
+        )
+    }
+
+    /**
+     * Creates an empty photo album.
+     *
+     * @param title              Album title.
+     * @param groupId            ID of the community in which the album will be created.
+     * @param description        Album description.
+     * @param privacyView        privacy settings view album, list of comma-separated words
+     * @param privacyComment     privacy settings album comments, list of comma-separated words
+     * @param uploadByAdminsOnly who can upload pictures to an album (only for the community).
+     * 0 - photos can add all users;
+     * 1 - Photos can be added only editors and administrators.
+     * @param commentsDisabled   the album commenting is disabled (only for the community).
+     * 0 - commenting on;
+     * 1 - commenting is disabled.
+     * @return Returns an instance of photo album
+     */
+    fun createAlbum(
+        title: String?,
+        groupId: Long?,
+        description: String?,
+        privacyView: String?,
+        privacyComment: String?,
+        uploadByAdminsOnly: Int?,
+        commentsDisabled: Int?
+    ): Flow<BaseResponse<VKApiPhotoAlbum>> {
+        return rest.request(
+            "photos.createAlbum", form(
+                "title" to title,
+                "group_id" to groupId,
+                "description" to description,
+                "privacy_view" to privacyView,
+                "privacy_comment" to privacyComment,
+                "upload_by_admins_only" to uploadByAdminsOnly,
+                "comments_disabled" to commentsDisabled
+            ), base(VKApiPhotoAlbum.serializer())
+        )
+    }
+
+    /**
+     * Edits information about a photo album.
+     *
+     * @param albumId            ID of the photo album to be edited.
+     * @param title              New album title.
+     * @param description        New album description.
+     * @param ownerId            ID of the user or community that owns the album. Current user id is used by default
+     * @param privacyView        privacy settings view album, list of comma-separated words
+     * @param privacyComment     privacy settings album comments, list of comma-separated words
+     * @param uploadByAdminsOnly who can upload pictures to an album (only for the community).
+     * 0 - photos can add all users;
+     * 1 - Photos can be added only editors and administrators.
+     * @param commentsDisabled   the album commenting is disabled (only for the community).
+     * 0 - commenting on;
+     * 1 - commenting is disabled.
+     * @return 1
+     */
+    fun editAlbum(
+        albumId: Int,
+        title: String?,
+        description: String?,
+        ownerId: Long?,
+        privacyView: String?,
+        privacyComment: String?,
+        uploadByAdminsOnly: Int?,
+        commentsDisabled: Int?
+    ): Flow<BaseResponse<Int>> {
+        return rest.request(
+            "photos.editAlbum", form(
+                "album_id" to albumId,
+                "title" to title,
+                "description" to description,
+                "owner_id" to ownerId,
+                "privacy_view" to privacyView,
+                "privacy_comment" to privacyComment,
+                "upload_by_admins_only" to uploadByAdminsOnly,
+                "comments_disabled" to commentsDisabled
+            ), baseInt
+        )
+    }
+
+    /**
+     * Allows to copy a photo to the "Saved photos" album
+     *
+     * @param ownerId   photo's owner ID
+     * @param photoId   photo ID
+     * @param accessKey special access key for private photos
+     * @return Returns the created photo ID.
+     */
+    fun copy(
+        ownerId: Long,
+        photoId: Int,
+        accessKey: String?
+    ): Flow<BaseResponse<Int>> {
+        return rest.request(
+            "photos.copy", form(
+                "owner_id" to ownerId,
+                "photo_id" to photoId,
+                "access_key" to accessKey
+            ), baseInt
+        )
+    }
+
+    fun createComment(
+        ownerId: Long?,
+        photoId: Int,
+        fromGroup: Int?,
+        message: String?,
+        replyToComment: Int?,
+        attachments: String?,
+        stickerId: Int?,
+        accessKey: String?,
+        generatedUniqueId: Int?
+    ): Flow<BaseResponse<Int>> {
+        return rest.request(
+            "photos.createComment", form(
+                "owner_id" to ownerId,
+                "photo_id" to photoId,
+                "from_group" to fromGroup,
+                "message" to message,
+                "reply_to_comment" to replyToComment,
+                "attachments" to attachments,
+                "sticker_id" to stickerId,
+                "access_key" to accessKey,
+                "guid" to generatedUniqueId
+            ), baseInt
+        )
+    }
+
+    fun getById(
+        photos: String?,
+        extended: Int?,
+        photoSizes: Int?
+    ): Flow<BaseResponse<List<VKApiPhoto>>> {
+        return rest.request(
+            "photos.getById", form(
+                "photos" to photos,
+                "extended" to extended,
+                "photo_sizes" to photoSizes
+            ), baseList(VKApiPhoto.serializer())
+        )
+    }
+
+    fun getUploadServer(
+        albumId: Int,
+        groupId: Long?
+    ): Flow<BaseResponse<VKApiUploadServer>> {
+        return rest.request(
+            "photos.getUploadServer", form(
+                "upload_v2" to 1,
+                "album_id" to albumId,
+                "group_id" to groupId
+            ), base(VKApiUploadServer.serializer())
+        )
+    }
+
+    fun saveOwnerPhoto(
+        photo: String?
+    ): Flow<BaseResponse<UploadOwnerPhotoResponse>> {
+        return rest.request(
+            "photos.saveOwnerPhoto",
+            form(
+                "upload_v2" to 1,
+                "photo" to photo
+            ),
+            base(UploadOwnerPhotoResponse.serializer())
+        )
+    }
+
+    fun setChatPhoto(file: String?): Flow<BaseResponse<UploadChatPhotoResponse>> {
+        return rest.request(
+            "messages.setChatPhoto",
+            form("file" to file),
+            base(UploadChatPhotoResponse.serializer())
+        )
+    }
+
+    fun getOwnerPhotoUploadServer(ownerId: Long): Flow<BaseResponse<VKApiOwnerPhotoUploadServer>> {
+        return rest.request(
+            "photos.getOwnerPhotoUploadServer",
+            form(
+                "upload_v2" to 1,
+                "owner_id" to ownerId
+            ),
+            base(VKApiOwnerPhotoUploadServer.serializer())
+        )
+    }
+
+    fun getChatUploadServer(chatId: Long): Flow<BaseResponse<VKApiChatPhotoUploadServer>> {
+        return rest.request(
+            "photos.getChatUploadServer",
+            form("chat_id" to chatId),
+            base(VKApiChatPhotoUploadServer.serializer())
+        )
+    }
+
+    fun saveWallPhoto(
+        userId: Long?,
+        groupId: Long?,
+        photo: String?,
+        latitude: Double?,
+        longitude: Double?,
+        caption: String?
+    ): Flow<BaseResponse<List<VKApiPhoto>>> {
+        return rest.request(
+            "photos.saveWallPhoto", form(
+                "upload_v2" to 1,
+                "user_id" to userId,
+                "group_id" to groupId,
+                "photo" to photo,
+                "latitude" to latitude,
+                "longitude" to longitude,
+                "caption" to caption
+            ), baseList(VKApiPhoto.serializer())
+        )
+    }
+
+    fun getWallUploadServer(groupId: Long?): Flow<BaseResponse<VKApiWallUploadServer>> {
+        return rest.request(
+            "photos.getWallUploadServer",
+            form(
+                "upload_v2" to 1,
+                "group_id" to groupId
+            ),
+            base(VKApiWallUploadServer.serializer())
+        )
+    }
+
+    fun save(
+        albumId: Int,
+        groupId: Long?,
+        photosList: String?,
+        latitude: Double?,
+        longitude: Double?,
+        caption: String?
+    ): Flow<BaseResponse<List<VKApiPhoto>>> {
+        return rest.request(
+            "photos.save", form(
+                "upload_v2" to 1,
+                "album_id" to albumId,
+                "group_id" to groupId,
+                "photos_list" to photosList,
+                "latitude" to latitude,
+                "longitude" to longitude,
+                "caption" to caption
+            ), baseList(VKApiPhoto.serializer())
+        )
+    }
+
+    fun get(
+        ownerId: Long?,
+        albumId: String?,
+        photoIds: String?,
+        rev: Int?,
+        extended: Int?,
+        photoSizes: Int?,
+        offset: Int?,
+        count: Int?
+    ): Flow<BaseResponse<Items<VKApiPhoto>>> {
+        return rest.request(
+            "photos.get", form(
+                "owner_id" to ownerId,
+                "album_id" to albumId,
+                "photo_ids" to photoIds,
+                "rev" to rev,
+                "extended" to extended,
+                "photo_sizes" to photoSizes,
+                "offset" to offset,
+                "count" to count
+            ), items(VKApiPhoto.serializer())
+        )
+    }
+
+    fun getUserPhotos(
+        ownerId: Long?,
+        extended: Int?,
+        sort: Int?,
+        offset: Int?,
+        count: Int?
+    ): Flow<BaseResponse<Items<VKApiPhoto>>> {
+        return rest.request(
+            "photos.getUserPhotos", form(
+                "user_id" to ownerId,
+                "extended" to extended,
+                "sort" to sort,
+                "offset" to offset,
+                "count" to count
+            ), items(VKApiPhoto.serializer())
+        )
+    }
+
+    fun getAll(
+        ownerId: Long?,
+        extended: Int?,
+        photoSizes: Int?,
+        offset: Int?,
+        count: Int?,
+        noServiceAlbums: Int?,
+        needHidden: Int?,
+        skipHidden: Int?
+    ): Flow<BaseResponse<Items<VKApiPhoto>>> {
+        return rest.request(
+            "photos.getAll", form(
+                "owner_id" to ownerId,
+                "extended" to extended,
+                "photo_sizes" to photoSizes,
+                "offset" to offset,
+                "count" to count,
+                "no_service_albums" to noServiceAlbums,
+                "need_hidden" to needHidden,
+                "skip_hidden" to skipHidden
+            ), items(VKApiPhoto.serializer())
+        )
+    }
+
+    fun getMessagesUploadServer(): Flow<BaseResponse<VKApiPhotoMessageServer>> {
+        return rest.request(
+            "photos.getMessagesUploadServer",
+            form("upload_v2" to 1),
+            base(VKApiPhotoMessageServer.serializer())
+        )
+    }
+
+    fun saveMessagesPhoto(
+        photo: String?
+    ): Flow<BaseResponse<List<VKApiPhoto>>> {
+        return rest.request(
+            "photos.saveMessagesPhoto", form(
+                "upload_v2" to 1,
+                "photo" to photo,
+            ), baseList(VKApiPhoto.serializer())
+        )
+    }
+
+    fun getAlbums(
+        ownerId: Long?,
+        albumIds: String?,
+        offset: Int?,
+        count: Int?,
+        needSystem: Int?,
+        needCovers: Int?,
+        photoSizes: Int?
+    ): Flow<BaseResponse<Items<VKApiPhotoAlbum>>> {
+        return rest.request(
+            "photos.getAlbums", form(
+                "owner_id" to ownerId,
+                "album_ids" to albumIds,
+                "offset" to offset,
+                "count" to count,
+                "need_system" to needSystem,
+                "need_covers" to needCovers,
+                "photo_sizes" to photoSizes
+            ), items(VKApiPhotoAlbum.serializer())
+        )
+    }
+
+    fun getTags(
+        ownerId: Long?,
+        photoId: Int?,
+        accessKey: String?
+    ): Flow<BaseResponse<List<VKApiPhotoTags>>> {
+        return rest.request(
+            "photos.getTags", form(
+                "owner_id" to ownerId,
+                "photo_id" to photoId,
+                "access_key" to accessKey
+            ), baseList(VKApiPhotoTags.serializer())
+        )
+    }
+
+    fun getAllComments(
+        ownerId: Long?,
+        albumId: Int?,
+        needLikes: Int?,
+        offset: Int?,
+        count: Int?
+    ): Flow<BaseResponse<Items<VKApiComment>>> {
+        return rest.request(
+            "photos.getAllComments", form(
+                "owner_id" to ownerId,
+                "album_id" to albumId,
+                "need_likes" to needLikes,
+                "offset" to offset,
+                "count" to count
+            ), items(VKApiComment.serializer())
+        )
+    }
+
+    fun search(
+        q: String?,
+        latGps: Double?,
+        longGps: Double?,
+        sort: Int?,
+        radius: Int?,
+        startTime: Long?,
+        endTime: Long?,
+        offset: Int?,
+        count: Int?
+    ): Flow<BaseResponse<Items<VKApiPhoto>>> {
+        return rest.request(
+            "photos.search", form(
+                "q" to q,
+                "lat" to latGps,
+                "long" to longGps,
+                "sort" to sort,
+                "radius" to radius,
+                "start_time" to startTime,
+                "end_time" to endTime,
+                "offset" to offset,
+                "count" to count
+            ), items(VKApiPhoto.serializer())
+        )
+    }
+}

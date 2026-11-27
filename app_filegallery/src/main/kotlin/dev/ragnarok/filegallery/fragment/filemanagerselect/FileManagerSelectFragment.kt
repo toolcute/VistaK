@@ -1,0 +1,338 @@
+package dev.ragnarok.filegallery.fragment.filemanagerselect
+
+import android.animation.Animator
+import android.animation.ObjectAnimator
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import android.os.Environment
+import android.os.Parcelable
+import android.os.storage.StorageManager
+import android.os.storage.StorageVolume
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import android.widget.Toast
+import androidx.annotation.StringRes
+import androidx.coordinatorlayout.widget.CoordinatorLayout
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.appbar.AppBarLayout
+import com.google.android.material.floatingactionbutton.FloatingActionButton
+import com.google.android.material.textview.MaterialTextView
+import dev.ragnarok.filegallery.Extra
+import dev.ragnarok.filegallery.R
+import dev.ragnarok.filegallery.StubAnimatorListener
+import dev.ragnarok.filegallery.fragment.base.BaseMvpFragment
+import dev.ragnarok.filegallery.listener.BackPressCallback
+import dev.ragnarok.filegallery.listener.PicassoPauseOnScrollListener
+import dev.ragnarok.filegallery.listener.UpdatableNavigation
+import dev.ragnarok.filegallery.modalbottomsheetdialogfragment.ModalBottomSheetDialogFragment
+import dev.ragnarok.filegallery.modalbottomsheetdialogfragment.OptionRequest
+import dev.ragnarok.filegallery.model.FileItemSelect
+import dev.ragnarok.filegallery.nonNullNoEmpty
+import dev.ragnarok.filegallery.settings.CurrentTheme
+import dev.ragnarok.filegallery.util.Utils
+import dev.ragnarok.filegallery.util.coroutines.CancelableJob
+import dev.ragnarok.filegallery.util.coroutines.CoroutinesUtils.delayTaskFlow
+import dev.ragnarok.filegallery.util.coroutines.CoroutinesUtils.toMain
+import dev.ragnarok.filegallery.util.toast.CustomToast
+import dev.ragnarok.filegallery.view.MySearchView
+import dev.ragnarok.filegallery.view.natives.animation.ThorVGLottieView
+import java.io.File
+import java.lang.reflect.Method
+import kotlin.math.max
+
+class FileManagerSelectFragment :
+    BaseMvpFragment<FileManagerSelectPresenter, IFileManagerSelectView>(),
+    IFileManagerSelectView, FileManagerSelectAdapter.ClickListener, BackPressCallback {
+    private var mRecyclerView: RecyclerView? = null
+    private var mLayoutManager: GridLayoutManager? = null
+    private var empty: TextView? = null
+    private var loading: ThorVGLottieView? = null
+    private var tvCurrentDir: TextView? = null
+    private var mAdapter: FileManagerSelectAdapter? = null
+    private var mSelected: FloatingActionButton? = null
+    private var mHeader: MaterialTextView? = null
+
+    private var animationDispose = CancelableJob()
+    private var mAnimationLoaded = false
+    private var animLoad: ObjectAnimator? = null
+    private var mySearchView: MySearchView? = null
+    private var appBarView: AppBarLayout? = null
+    private var appVerticalOffset = 0
+
+    override fun onBackPressed(): Boolean {
+        if (presenter?.canLoadUp() == true) {
+            mLayoutManager?.onSaveInstanceState()
+                ?.let { presenter?.backupDirectoryScroll(it, appVerticalOffset) }
+            presenter?.loadUp()
+            mySearchView?.clear()
+            return false
+        }
+        return true
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        animationDispose.cancel()
+    }
+
+    override fun getPresenterFactory(saveInstanceState: Bundle?) = FileManagerSelectPresenter(
+        File(requireArguments().getString(Extra.PATH)!!),
+        requireArguments().getString(Extra.EXT)
+    )
+
+    @Throws(ReflectiveOperationException::class)
+    internal fun getReflectedMethod(
+        declaringClass: Class<*>,
+        methodName: String,
+        vararg parameterTypes: Class<*>
+    ) = declaringClass.getDeclaredMethod(methodName, *parameterTypes)
+        .also { it.isAccessible = true }
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        val root = inflater.inflate(R.layout.fragment_file_select_explorer, container, false)
+        appBarView = root.findViewById(R.id.actionbar)
+        appBarView?.addOnOffsetChangedListener { _, i ->
+            appVerticalOffset = i
+        }
+        mSelected = root.findViewById(R.id.selected_button)
+        mRecyclerView = root.findViewById(R.id.list)
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, windowInsets ->
+            val insets =
+                windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val imeFixedBottom =
+                if (windowInsets.isVisible(WindowInsetsCompat.Type.ime())) max(
+                    windowInsets.getInsets(
+                        WindowInsetsCompat.Type.ime()
+                    ).bottom, insets.bottom
+                ) else insets.bottom
+            appBarView?.setPadding(insets.left, 0, insets.right, 0)
+            root.findViewById<View>(R.id.fake_toolbar)
+                ?.setPadding(0, insets.top, 0, 0)
+            mRecyclerView?.setPadding(insets.left, 0, insets.right, imeFixedBottom)
+            (mSelected?.layoutParams as? CoordinatorLayout.LayoutParams)?.bottomMargin =
+                imeFixedBottom + Utils.dp(16f)
+            (mSelected?.layoutParams as? CoordinatorLayout.LayoutParams)?.rightMargin =
+                insets.right + Utils.dp(16f)
+            WindowInsetsCompat.CONSUMED
+        }
+
+        empty = root.findViewById(R.id.empty)
+
+        mySearchView = root.findViewById(R.id.searchview)
+        mySearchView?.setRightButtonVisibility(false)
+        mySearchView?.setLeftIcon(R.drawable.magnify)
+        mySearchView?.setOnBackButtonClickListener(object : MySearchView.OnBackButtonClickListener {
+            override fun onBackButtonClick() {
+                presenter?.doSearch(mySearchView?.text?.toString())
+            }
+        })
+
+        mySearchView?.setOnQueryTextListener(object : MySearchView.OnQueryTextListener {
+            override fun onQueryTextSubmit(query: String?): Boolean {
+                presenter?.doSearch(query)
+                return false
+            }
+
+            override fun onQueryTextChange(newText: String?): Boolean {
+                presenter?.doSearch(newText)
+                return false
+            }
+        })
+
+        val columns = resources.getInteger(R.integer.files_column_count)
+        mLayoutManager = GridLayoutManager(requireActivity(), columns, RecyclerView.VERTICAL, false)
+        mRecyclerView?.layoutManager = mLayoutManager
+        PicassoPauseOnScrollListener.addListener(mRecyclerView)
+        tvCurrentDir = root.findViewById(R.id.current_path)
+        loading = root.findViewById(R.id.loading)
+
+        tvCurrentDir?.setOnClickListener {
+            var getPathMethod: Method? = null
+            if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.R) {
+                getPathMethod = getReflectedMethod(StorageVolume::class.java, "getPathFile")
+            }
+
+            val menus = ModalBottomSheetDialogFragment.Builder()
+            menus.header(
+                getString(R.string.select_storage),
+                R.drawable.check, null
+            )
+            menus.columns(1)
+
+            val storageManager =
+                requireActivity().getSystemService(Context.STORAGE_SERVICE) as? StorageManager
+            var s = 0
+            for (i in storageManager?.storageVolumes.orEmpty()) {
+                if (i.state != Environment.MEDIA_MOUNTED) {
+                    continue
+                }
+                val path = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+                    (getPathMethod?.invoke(i) as? File)?.absolutePath
+                } else {
+                    i.directory?.absolutePath
+                }
+                if (path.isNullOrEmpty()) {
+                    continue
+                }
+                menus.add(
+                    OptionRequest(
+                        s++,
+                        path,
+                        R.drawable.dir_icon,
+                        true
+                    )
+                )
+            }
+            menus.show(
+                childFragmentManager,
+                "select_storage"
+            ) { _, option ->
+                option.title.nonNullNoEmpty {
+                    val s = File(it)
+                    if (s.exists() && s.canRead()) {
+                        presenter?.setCurrent(s)
+                    }
+                }
+            }
+        }
+
+        animLoad = ObjectAnimator.ofFloat(loading, View.ALPHA, 0.0f).setDuration(1000)
+        animLoad?.addListener(object : StubAnimatorListener() {
+            override fun onAnimationEnd(animation: Animator) {
+                loading?.releaseAnimation()
+                loading?.visibility = View.GONE
+                loading?.alpha = 1f
+            }
+
+            override fun onAnimationCancel(animation: Animator) {
+                loading?.releaseAnimation()
+                loading?.visibility = View.GONE
+                loading?.alpha = 1f
+            }
+        })
+
+        mHeader = root.findViewById(R.id.select_header)
+        mHeader?.visibility =
+            if (arguments?.getBoolean(Extra.HIDE_TITLE, false) == true) View.GONE else View.VISIBLE
+
+        mAdapter = FileManagerSelectAdapter(emptyList())
+        mAdapter?.setClickListener(this)
+        mRecyclerView?.adapter = mAdapter
+
+        mSelected?.setOnClickListener {
+            val retIntent = Intent()
+            retIntent.putExtra(Extra.PATH, presenter?.getCurrentDir())
+            requireActivity().setResult(Activity.RESULT_OK, retIntent)
+            requireActivity().finish()
+        }
+        return root
+    }
+
+    override fun onClick(position: Int, item: FileItemSelect) {
+        if (item.isDir) {
+            val sel = File(item.file_path ?: return)
+            mLayoutManager?.onSaveInstanceState()
+                ?.let { presenter?.backupDirectoryScroll(it, appVerticalOffset) }
+            presenter?.setCurrent(sel)
+        } else {
+            val retIntent = Intent()
+            retIntent.putExtra(Extra.PATH, item.file_path)
+            requireActivity().setResult(Activity.RESULT_OK, retIntent)
+            requireActivity().finish()
+        }
+    }
+
+    override fun displayData(items: ArrayList<FileItemSelect>) {
+        mAdapter?.setItems(items)
+    }
+
+    override fun resolveEmptyText(visible: Boolean) {
+        empty?.visibility = if (visible) View.VISIBLE else View.GONE
+    }
+
+    override fun resolveLoading(visible: Boolean) {
+        animationDispose.cancel()
+        if (mAnimationLoaded && !visible) {
+            mAnimationLoaded = false
+            animLoad?.start()
+        } else if (!mAnimationLoaded && visible) {
+            animLoad?.end()
+            animationDispose.set(delayTaskFlow(300).toMain {
+                mAnimationLoaded = true
+                loading?.visibility = View.VISIBLE
+                loading?.alpha = 1f
+                loading?.fromRes(
+                    R.raw.s_loading,
+                    intArrayOf(
+                        0x333333,
+                        CurrentTheme.getColorPrimary(activity),
+                        0x777777,
+                        CurrentTheme.getColorSecondary(activity)
+                    )
+                )
+                loading?.startAnimation()
+            })
+        }
+    }
+
+    override fun showMessage(@StringRes res: Int) {
+        CustomToast.createCustomToast(requireActivity(), mRecyclerView)
+            ?.setDuration(Toast.LENGTH_LONG)?.showToast(res)
+    }
+
+    override fun updateSelectVisibility(visible: Boolean) {
+        mSelected?.visibility = if (visible) View.VISIBLE else View.GONE
+    }
+
+    override fun updateHeader(ext: String?) {
+        if (arguments?.containsKey(Extra.TITLE) == true) {
+            mHeader?.text = requireArguments().getString(Extra.TITLE)
+            return
+        }
+        if ("dirs" == ext) {
+            mHeader?.setText(R.string.select_folder)
+        } else {
+            mHeader?.text = getString(R.string.select_file, ext ?: "*")
+        }
+    }
+
+    override fun notifyAllChanged() {
+        mAdapter?.notifyDataSetChanged()
+    }
+
+    override fun updatePathString(file: String) {
+        tvCurrentDir?.text = file
+        if (requireActivity() is UpdatableNavigation) {
+            (requireActivity() as UpdatableNavigation).onUpdateNavigation()
+        }
+    }
+
+    override fun restoreScroll(scroll: Parcelable, appVerticalOffset: Int) {
+        mLayoutManager?.onRestoreInstanceState(scroll)
+        val layoutParams = appBarView?.layoutParams as? CoordinatorLayout.LayoutParams
+        val behavior = layoutParams?.behavior as? AppBarLayout.Behavior
+        behavior?.setTopAndBottomOffset(
+            appVerticalOffset
+        )
+    }
+
+    override fun onScrollTo(pos: Int) {
+        mLayoutManager?.scrollToPosition(pos)
+    }
+
+    override fun notifyItemChanged(pos: Int) {
+        mAdapter?.notifyItemChanged(pos)
+    }
+}

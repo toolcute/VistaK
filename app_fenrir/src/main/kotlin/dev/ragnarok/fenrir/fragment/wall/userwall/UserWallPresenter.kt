@@ -1,0 +1,717 @@
+package dev.ragnarok.fenrir.fragment.wall.userwall
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.os.Bundle
+import androidx.annotation.StringRes
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import dev.ragnarok.fenrir.R
+import dev.ragnarok.fenrir.api.model.VKApiUser
+import dev.ragnarok.fenrir.db.Stores
+import dev.ragnarok.fenrir.db.serialize.Serializers
+import dev.ragnarok.fenrir.domain.FetchMode
+import dev.ragnarok.fenrir.domain.InteractorFactory
+import dev.ragnarok.fenrir.domain.Repository.owners
+import dev.ragnarok.fenrir.domain.Repository.walls
+import dev.ragnarok.fenrir.domain.interfaces.IAccountsInteractor
+import dev.ragnarok.fenrir.domain.interfaces.IFaveInteractor
+import dev.ragnarok.fenrir.domain.interfaces.IOwnersRepository
+import dev.ragnarok.fenrir.domain.interfaces.IPhotosInteractor
+import dev.ragnarok.fenrir.domain.interfaces.IRelationshipInteractor
+import dev.ragnarok.fenrir.domain.interfaces.IStoriesShortVideosInteractor
+import dev.ragnarok.fenrir.domain.interfaces.IWallsRepository
+import dev.ragnarok.fenrir.fragment.friends.friendstabs.FriendsTabsFragment
+import dev.ragnarok.fenrir.fragment.wall.AbsWallPresenter
+import dev.ragnarok.fenrir.fragment.wall.IWallView
+import dev.ragnarok.fenrir.ifNonNullNoEmpty
+import dev.ragnarok.fenrir.model.FriendsCounters
+import dev.ragnarok.fenrir.model.Owner
+import dev.ragnarok.fenrir.model.Peer
+import dev.ragnarok.fenrir.model.Photo
+import dev.ragnarok.fenrir.model.PostFilter
+import dev.ragnarok.fenrir.model.TmpSource
+import dev.ragnarok.fenrir.model.User
+import dev.ragnarok.fenrir.model.UserDetails
+import dev.ragnarok.fenrir.model.criteria.WallCriteria
+import dev.ragnarok.fenrir.module.FenrirNative
+import dev.ragnarok.fenrir.module.parcel.ParcelFlags
+import dev.ragnarok.fenrir.module.parcel.ParcelNative
+import dev.ragnarok.fenrir.nonNullNoEmpty
+import dev.ragnarok.fenrir.requireNonNull
+import dev.ragnarok.fenrir.settings.Settings
+import dev.ragnarok.fenrir.util.ShortcutUtils.createWallShortcutRx
+import dev.ragnarok.fenrir.util.Utils.singletonArrayList
+import dev.ragnarok.fenrir.util.coroutines.CoroutinesUtils.fromIOToMain
+import dev.ragnarok.fenrir.util.coroutines.CoroutinesUtils.isActive
+import kotlinx.coroutines.flow.flow
+
+class UserWallPresenter(
+    accountId: Long,
+    ownerId: Long,
+    owner: User?,
+    savedInstanceState: Bundle?
+) : AbsWallPresenter<IUserWallView>(accountId, ownerId, savedInstanceState) {
+    private val filters: MutableList<PostFilter> = ArrayList()
+    private val ownersRepository: IOwnersRepository = owners
+    private val storiesInteractor: IStoriesShortVideosInteractor =
+        InteractorFactory.story
+    private val relationshipInteractor: IRelationshipInteractor =
+        InteractorFactory.relationship
+    private val accountInteractor: IAccountsInteractor = InteractorFactory.account
+    private val photosInteractor: IPhotosInteractor = InteractorFactory.photo
+    private val faveInteractor: IFaveInteractor = InteractorFactory.fave
+    private val wallsRepository: IWallsRepository = walls
+    var user: User
+        private set
+    private var details: UserDetails
+    private var loadingAvatarPhotosNow = false
+    override fun onRefresh() {
+        requestActualFullInfo()
+    }
+
+    private fun resolveCoverImage() {
+        details.cover?.images.ifNonNullNoEmpty({
+            var def = 0
+            var url: String? = null
+            for (i in it) {
+                if (i.width * i.height > def) {
+                    def = i.width * i.height
+                    url = i.url
+                }
+            }
+            view?.displayUserCover(user.blacklisted, url, true)
+        }, {
+            view?.displayUserCover(user.blacklisted, user.maxSquareAvatar, false)
+        })
+    }
+
+    private fun resolveCounters() {
+        view?.displayCounters(
+            details.friendsCount,
+            details.mutualFriendsCount,
+            details.followersCount,
+            details.groupsCount,
+            details.photosCount,
+            details.audiosCount,
+            details.videosCount,
+            details.articlesCount,
+            details.productsCount,
+            details.giftCount,
+            details.productServicesCount,
+            details.narrativesCount,
+            details.clipsCount
+        )
+    }
+
+    private fun resolveBaseUserInfoViews() {
+        view?.displayBaseUserInfo(user)
+    }
+
+    private fun refreshUserDetails() {
+        appendJob(
+            ownersRepository.getFullUserInfo(
+                accountId,
+                ownerId,
+                FetchMode.CACHE
+            )
+                .fromIOToMain({
+                    onFullInfoReceived(it.first, it.second)
+                    requestActualFullInfo()
+                }, { t -> onDetailsGetError(t) })
+        )
+    }
+
+    private fun requestActualFullInfo() {
+        appendJob(
+            ownersRepository.getFullUserInfo(
+                accountId,
+                ownerId,
+                FetchMode.NET
+            )
+                .fromIOToMain({
+                    onFullInfoReceived(
+                        it.first,
+                        it.second
+                    )
+                }) { t -> onDetailsGetError(t) })
+    }
+
+    private fun onFullInfoReceived(user: User?, details: UserDetails?) {
+        if (user != null) {
+            this.user = user
+            onUserInfoUpdated()
+        }
+        if (details != null) {
+            this.details = details
+            onUserDetailsUpdated()
+        }
+        resolveStatusView()
+        resolveMenu()
+    }
+
+    private fun onUserDetailsUpdated() {
+        syncFilterCountersWithDetails()
+        view?.notifyWallFiltersChanged()
+        resolvePrimaryActionButton()
+        resolveCounters()
+        resolveCoverImage()
+    }
+
+    private fun onUserInfoUpdated() {
+        resolveBaseUserInfoViews()
+    }
+
+    private fun onDetailsGetError(t: Throwable) {
+        showError(t)
+    }
+
+    private fun syncFiltersWithSelectedMode() {
+        for (filter in filters) {
+            filter.setActive(filter.getMode() == wallFilter)
+        }
+    }
+
+    private fun syncFilterCountersWithDetails() {
+        for (filter in filters) {
+            when (filter.getMode()) {
+                WallCriteria.MODE_ALL -> filter.setCount(details.allWallCount)
+                WallCriteria.MODE_OWNER -> filter.setCount(details.ownWallCount)
+                WallCriteria.MODE_SCHEDULED -> filter.setCount(details.postponedWallCount)
+            }
+        }
+    }
+
+    override fun onGuiCreated(viewHost: IUserWallView) {
+        super.onGuiCreated(viewHost)
+        viewHost.displayWallFilters(filters)
+        resolveCounters()
+        resolveBaseUserInfoViews()
+        resolvePrimaryActionButton()
+        resolveStatusView()
+        resolveMenu()
+        resolveProgressDialogView()
+        resolveCoverImage()
+    }
+
+    private fun createPostFilters(): List<PostFilter> {
+        val filters: MutableList<PostFilter> = ArrayList()
+        filters.add(PostFilter(WallCriteria.MODE_ALL, getString(R.string.all_posts)))
+        filters.add(PostFilter(WallCriteria.MODE_OWNER, getString(R.string.owner_s_posts)))
+        if (isMyWall) {
+            filters.add(PostFilter(WallCriteria.MODE_SCHEDULED, getString(R.string.scheduled)))
+        }
+        return filters
+    }
+
+    fun fireStatusClick() {
+        details.statusAudio.requireNonNull {
+            view?.playAudioList(
+                accountId, 0, singletonArrayList(
+                    it
+                )
+            )
+        }
+    }
+
+    fun fireMoreInfoClick() {
+        view?.openUserDetails(
+            accountId,
+            user,
+            details
+        )
+    }
+
+    fun fireFilterClick(entry: PostFilter) {
+        if (changeWallFilter(entry.getMode())) {
+            syncFiltersWithSelectedMode()
+            view?.notifyWallFiltersChanged()
+        }
+    }
+
+    fun fireHeaderPhotosClick() {
+        view?.openPhotoAlbums(
+            accountId,
+            ownerId,
+            user
+        )
+    }
+
+    fun fireHeaderAudiosClick() {
+        view?.openAudios(
+            accountId,
+            ownerId,
+            user
+        )
+    }
+
+    fun fireHeaderArticlesClick() {
+        view?.openArticles(
+            accountId,
+            ownerId,
+            user
+        )
+    }
+
+    fun fireHeaderGiftsClick() {
+        view?.openGifts(
+            accountId,
+            ownerId,
+            user
+        )
+    }
+
+    fun fireHeaderFriendsClick() {
+        view?.openFriends(
+            accountId,
+            ownerId,
+            FriendsTabsFragment.TAB_ALL_FRIENDS,
+            friendsCounters
+        )
+    }
+
+    private val friendsCounters: FriendsCounters
+        get() = FriendsCounters(
+            details.friendsCount,
+            details.onlineFriendsCount,
+            details.followersCount,
+            details.mutualFriendsCount
+        )
+
+    fun fireHeaderGroupsClick() {
+        view?.openGroups(
+            accountId,
+            ownerId,
+            user
+        )
+    }
+
+    fun fireHeaderVideosClick() {
+        view?.openVideosLibrary(
+            accountId,
+            ownerId,
+            user,
+            false
+        )
+    }
+
+    @SuppressLint("ResourceType")
+    private fun resolvePrimaryActionButton() {
+        @StringRes var title: Int?
+        if (accountId == ownerId) {
+            title = R.string.edit_status
+        } else {
+            title = when (user.friendStatus) {
+                VKApiUser.FRIEND_STATUS_IS_NOT_FRIEDND -> R.string.add_to_friends
+                VKApiUser.FRIEND_STATUS_REQUEST_SENT -> R.string.cancel_request
+                VKApiUser.FRIEND_STATUS_HAS_INPUT_REQUEST -> R.string.accept_request
+                VKApiUser.FRIEND_STATUS_IS_FRIEDND -> R.string.delete_from_friends
+                else -> null
+            }
+            if (user.blacklisted_by_me) {
+                title = R.string.is_to_blacklist
+            }
+        }
+        val finalTitle = title
+        view?.setupPrimaryActionButton(
+            finalTitle
+        )
+    }
+
+    fun firePrimaryActionsClick() {
+        if (accountId == ownerId) {
+            view?.showEditStatusDialog(user.status)
+            return
+        }
+        if (user.blacklisted_by_me) {
+            view?.showUnbanMessageDialog()
+            return
+        }
+        when (user.friendStatus) {
+            VKApiUser.FRIEND_STATUS_IS_NOT_FRIEDND -> view?.showAddToFriendsMessageDialog()
+            VKApiUser.FRIEND_STATUS_REQUEST_SENT -> fireDeleteFromFriends()
+            VKApiUser.FRIEND_STATUS_IS_FRIEDND -> view?.showDeleteFromFriendsMessageDialog()
+            VKApiUser.FRIEND_STATUS_HAS_INPUT_REQUEST -> executeAddToFriendsRequest(null, false)
+        }
+    }
+
+    private fun displayUserProfileAlbum(photos: List<Photo>) {
+        setLoadingAvatarPhotosNow(false)
+        if (photos.isEmpty()) {
+            view?.showSnackbar(
+                R.string.no_photos_found,
+                true
+            )
+            return
+        }
+        val currentAvatarPhotoId = details.photoId?.id
+        val currentAvatarOwner_id = details.photoId?.ownerId
+        var sel = 0
+        if (currentAvatarPhotoId != null && currentAvatarOwner_id != null) {
+            for ((ut, i) in photos.withIndex()) {
+                if (i.ownerId == currentAvatarOwner_id && i.getObjectId() == currentAvatarPhotoId) {
+                    sel = ut
+                    break
+                }
+            }
+        }
+        val finalIndex = sel
+
+        if (!FenrirNative.isNativeLoaded || !Settings.get().main().isNative_parcel_photo) {
+            val source = TmpSource(fireTempDataUsage(), 0)
+            appendJob(
+                Stores.instance
+                    .tempStore()
+                    .putTemporaryData(
+                        source.ownerId,
+                        source.sourceId,
+                        photos,
+                        Serializers.PHOTOS_SERIALIZER
+                    )
+                    .fromIOToMain({
+                        view?.displayGallery(
+                            accountId,
+                            -6,
+                            ownerId,
+                            source,
+                            finalIndex
+                        )
+                    }) { obj -> obj.printStackTrace() })
+        } else {
+            appendJob(
+                flow {
+                    val mem = ParcelNative.create(ParcelFlags.NULL_LIST)
+                    mem.writeInt(photos.size)
+                    for (i in photos.indices) {
+                        if (!isActive()) {
+                            mem.forceDestroy()
+                            return@flow
+                        }
+                        mem.writeParcelable(photos[i])
+                    }
+                    if (!isActive()) {
+                        mem.forceDestroy()
+                    } else {
+                        emit(mem.nativePointer)
+                    }
+                }.fromIOToMain({
+                    view?.displayGalleryUnSafe(
+                        accountId,
+                        -6,
+                        ownerId,
+                        it,
+                        finalIndex
+                    )
+                }) { obj -> obj.printStackTrace() })
+        }
+    }
+
+    private fun onAddFriendResult(resultCode: Int) {
+        var strRes: Int? = null
+        var newFriendStatus: Int? = null
+        when (resultCode) {
+            IRelationshipInteractor.FRIEND_ADD_REQUEST_SENT -> {
+                strRes = R.string.friend_request_sent
+                newFriendStatus = VKApiUser.FRIEND_STATUS_REQUEST_SENT
+            }
+
+            IRelationshipInteractor.FRIEND_ADD_REQUEST_FROM_USER_APPROVED -> {
+                strRes = R.string.friend_request_from_user_approved
+                newFriendStatus = VKApiUser.FRIEND_STATUS_IS_FRIEDND
+            }
+
+            IRelationshipInteractor.FRIEND_ADD_RESENDING -> {
+                strRes = R.string.request_resending
+                newFriendStatus = VKApiUser.FRIEND_STATUS_REQUEST_SENT
+            }
+        }
+        if (newFriendStatus != null) {
+            user.setFriendStatus(newFriendStatus)
+        }
+        if (strRes != null) {
+            val finalStrRes: Int = strRes
+            view?.showSnackbar(
+                finalStrRes,
+                true
+            )
+        }
+        resolvePrimaryActionButton()
+    }
+
+    fun fireDeleteFromFriends() {
+        appendJob(
+            relationshipInteractor.deleteFriends(accountId, ownerId)
+                .fromIOToMain({ responseCode -> onFriendsDeleteResult(responseCode) }) { t ->
+                    showError(t)
+                })
+    }
+
+    fun fireNewStatusEntered(newValue: String?) {
+        appendJob(
+            accountInteractor.changeStatus(accountId, newValue)
+                .fromIOToMain({ onStatusChanged(newValue) }) { t ->
+                    showError(
+                        t
+                    )
+                })
+    }
+
+    private fun onStatusChanged(status: String?) {
+        user.setStatus(status)
+        view?.showSnackbar(
+            R.string.status_was_changed,
+            true
+        )
+        resolveStatusView()
+    }
+
+    private fun resolveStatusView() {
+        val statusText: String? = if (details.statusAudio != null) {
+            details.statusAudio?.artistAndTitle
+        } else {
+            user.status
+        }
+        view?.displayUserStatus(
+            statusText,
+            details.statusAudio != null
+        )
+    }
+
+    private fun resolveMenu() {
+        view?.invalidateOptionsMenu()
+    }
+
+    fun fireAddToFrindsClick(message: String?) {
+        executeAddToFriendsRequest(message, false)
+    }
+
+    fun fireAddToBookmarks() {
+        appendJob(
+            faveInteractor.addPage(accountId, ownerId)
+                .fromIOToMain({ onExecuteComplete() }) { t -> onExecuteError(t) })
+    }
+
+    fun fireRemoveFromBookmarks() {
+        appendJob(
+            faveInteractor.removePage(accountId, ownerId, true)
+                .fromIOToMain({ onExecuteComplete() }) { t -> onExecuteError(t) })
+    }
+
+    fun fireSubscribe() {
+        appendJob(
+            wallsRepository.subscribe(accountId, ownerId)
+                .fromIOToMain({ onExecuteComplete() }) { t -> onExecuteError(t) })
+
+        appendJob(
+            storiesInteractor.subscribe(accountId, ownerId)
+                .fromIOToMain({ onExecuteComplete() }) { t -> onExecuteError(t) })
+    }
+
+    fun fireUnSubscribe() {
+        appendJob(
+            wallsRepository.unsubscribe(accountId, ownerId)
+                .fromIOToMain({ onExecuteComplete() }) { t -> onExecuteError(t) })
+
+        appendJob(
+            storiesInteractor.unsubscribe(accountId, ownerId)
+                .fromIOToMain({ onExecuteComplete() }) { t -> onExecuteError(t) })
+    }
+
+    private fun executeAddToFriendsRequest(text: String?, follow: Boolean) {
+        appendJob(
+            relationshipInteractor.addFriend(accountId, ownerId, text, follow)
+                .fromIOToMain({ resultCode -> onAddFriendResult(resultCode) }) { t ->
+                    showError(t)
+                })
+    }
+
+    private fun onFriendsDeleteResult(responseCode: Int) {
+        var strRes: Int? = null
+        var newFriendStatus: Int? = null
+        when (responseCode) {
+            IRelationshipInteractor.DeletedCodes.FRIEND_DELETED -> {
+                newFriendStatus = VKApiUser.FRIEND_STATUS_HAS_INPUT_REQUEST
+                strRes = R.string.friend_deleted
+            }
+
+            IRelationshipInteractor.DeletedCodes.OUT_REQUEST_DELETED -> {
+                newFriendStatus = VKApiUser.FRIEND_STATUS_IS_NOT_FRIEDND
+                strRes = R.string.out_request_deleted
+            }
+
+            IRelationshipInteractor.DeletedCodes.IN_REQUEST_DELETED -> {
+                newFriendStatus = VKApiUser.FRIEND_STATUS_IS_NOT_FRIEDND
+                strRes = R.string.in_request_deleted
+            }
+
+            IRelationshipInteractor.DeletedCodes.SUGGESTION_DELETED -> {
+                newFriendStatus = VKApiUser.FRIEND_STATUS_IS_NOT_FRIEDND
+                strRes = R.string.suggestion_deleted
+            }
+        }
+        if (newFriendStatus != null) {
+            user.setFriendStatus(newFriendStatus)
+        }
+        if (strRes != null) {
+            val finalStrRes: Int = strRes
+            view?.showSnackbar(
+                finalStrRes,
+                true
+            )
+            resolvePrimaryActionButton()
+        }
+    }
+
+    private fun prepareUserAvatarsAndShow() {
+        setLoadingAvatarPhotosNow(true)
+        appendJob(
+            photosInteractor.get(accountId, ownerId, -6, 100, 0, true)
+                .fromIOToMain({ photos -> displayUserProfileAlbum(photos) }) { t ->
+                    onAvatarAlbumPrepareFailed(
+                        t
+                    )
+                })
+    }
+
+    private fun onAvatarAlbumPrepareFailed(t: Throwable) {
+        setLoadingAvatarPhotosNow(false)
+        showError(t)
+    }
+
+    private fun resolveProgressDialogView() {
+        if (loadingAvatarPhotosNow) {
+            view?.displayProgressDialog(
+                R.string.please_wait,
+                R.string.loading_owner_photo_album,
+                false
+            )
+        } else {
+            view?.dismissProgressDialog()
+        }
+    }
+
+    private fun setLoadingAvatarPhotosNow(loadingAvatarPhotosNow: Boolean) {
+        this.loadingAvatarPhotosNow = loadingAvatarPhotosNow
+        resolveProgressDialogView()
+    }
+
+    fun fireAvatarClick() {
+        view?.showAvatarContextMenu(isMyWall)
+    }
+
+    fun fireAvatarLongClick() {
+        view?.showMention(
+            accountId,
+            ownerId
+        )
+    }
+
+    fun fireOpenAvatarsPhotoAlbum() {
+        prepareUserAvatarsAndShow()
+    }
+
+    fun fireMentions() {
+        view?.goMentions(accountId, ownerId)
+    }
+
+    override fun fireOptionViewCreated(view: IWallView.IOptionView) {
+        super.fireOptionViewCreated(view)
+        view.setIsBlacklistedByMe(user.blacklisted_by_me)
+        view.setIsFavorite(details.isFavorite)
+        view.setIsSubscribed(details.isSubscribed)
+    }
+
+    fun renameLocal(name: String?) {
+        Settings.get().main().setUserNameChanges(ownerId, name)
+        onUserInfoUpdated()
+    }
+
+    fun fireReport(context: Context) {
+        val values = arrayOf<CharSequence>("porn", "spam", "insult", "advertisement")
+        val items = arrayOf<CharSequence>(
+            "Порнография",
+            "Спам, Мошенничество",
+            "Оскорбительное поведение",
+            "Рекламная страница"
+        )
+        MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.report)
+            .setItems(items) { dialog, item ->
+                val report = values[item].toString()
+                appendJob(
+                    ownersRepository.report(accountId, ownerId, report, null)
+                        .fromIOToMain({ p ->
+                            if (p == 1) view?.customToast?.showToast(
+                                R.string.success
+                            )
+                            else view?.customToast?.showToast(
+                                R.string.error
+                            )
+                        }) { t ->
+                            showError(t)
+                        })
+                dialog.dismiss()
+            }
+            .show()
+    }
+
+    fun fireChatClick() {
+        val peer = Peer(Peer.fromUserId(user.getOwnerObjectId()))
+            .setAvaUrl(user.maxSquareAvatar)
+            .setTitle(user.fullName)
+        view?.openChatWith(
+            accountId,
+            accountId,
+            peer
+        )
+    }
+
+    override fun fireAddToShortcutClick(context: Context) {
+        appendJob(
+            createWallShortcutRx(
+                context,
+                accountId,
+                user.ownerId,
+                user.fullName,
+                user.maxSquareAvatar
+            )
+                .fromIOToMain({
+                    view?.showSnackbar(
+                        R.string.success,
+                        true
+                    )
+                }) {
+                    view?.showThrowable(it)
+                })
+    }
+
+    override fun searchStory(byName: Boolean) {
+        appendJob(
+            storiesInteractor.searchStories(
+                accountId,
+                if (byName) user.fullName else null,
+                if (byName) null else ownerId
+            )
+                .fromIOToMain({
+                    if (it.nonNullNoEmpty()) {
+                        stories.clear()
+                        stories.addAll(it)
+                        view?.updateStory(
+                            stories
+                        )
+                    }
+                }) { })
+    }
+
+    override fun getOwner(): Owner {
+        return user
+    }
+
+    init {
+        filters.addAll(createPostFilters())
+        user = owner ?: User(ownerId)
+        details = UserDetails()
+        syncFiltersWithSelectedMode()
+        syncFilterCountersWithDetails()
+        refreshUserDetails()
+    }
+}

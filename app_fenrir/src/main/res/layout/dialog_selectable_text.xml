@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="4dp"
+    android:padding="16dp"
+    android:scrollbarFadeDuration="2"
+    android:scrollbars="vertical">
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/selectable_text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:autoLink="web|phone|email"
+        android:minHeight="48dp"
+        android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
+        android:textIsSelectable="true"
+        android:textSize="16sp"
+        tools:text="Sample Text\nSampled" />
+
+</androidx.core.widget.NestedScrollView>

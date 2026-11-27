@@ -1,0 +1,113 @@
+package dev.ragnarok.fenrir.upload.impl
+
+import android.content.Context
+import dev.ragnarok.fenrir.api.PercentagePublisher
+import dev.ragnarok.fenrir.api.interfaces.INetworker
+import dev.ragnarok.fenrir.api.model.server.UploadServer
+import dev.ragnarok.fenrir.contentLength
+import dev.ragnarok.fenrir.db.AttachmentFor
+import dev.ragnarok.fenrir.domain.interfaces.IAttachmentsRepository
+import dev.ragnarok.fenrir.exception.NotFoundException
+import dev.ragnarok.fenrir.model.Video
+import dev.ragnarok.fenrir.toSource
+import dev.ragnarok.fenrir.upload.IUploadable
+import dev.ragnarok.fenrir.upload.Method
+import dev.ragnarok.fenrir.upload.Upload
+import dev.ragnarok.fenrir.upload.UploadResult
+import dev.ragnarok.fenrir.upload.UploadUtils
+import dev.ragnarok.fenrir.util.Utils.safelyClose
+import dev.ragnarok.fenrir.util.coroutines.CoroutinesUtils.toFlow
+import dev.ragnarok.fenrir.util.coroutines.CoroutinesUtils.toFlowThrowable
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapConcat
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
+import okio.Source
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.abs
+
+class Video2WallUploadable(
+    private val context: Context,
+    private val networker: INetworker,
+    private val attachmentsRepository: IAttachmentsRepository
+) : IUploadable<Video> {
+    override fun doUpload(
+        upload: Upload,
+        initialServer: UploadServer?,
+        listener: PercentagePublisher?
+    ): Flow<UploadResult<Video>> {
+        val accountId = upload.accountId
+        val ownerId = upload.destination.ownerId
+        val groupId = if (ownerId < 0) abs(ownerId) else null
+        val serverSingle = networker.vkDefault(accountId)
+            .video()
+            .getVideoServer(1, groupId, UploadUtils.findFileName(context, upload.fileUri))
+        return serverSingle.flatMapConcat { server ->
+            var inputSource: Source? = null
+            try {
+                val uri = upload.fileUri
+                val size =
+                    uri?.contentLength(context) ?: throw NotFoundException("uri.path is empty")
+                inputSource = uri.toSource(context)
+                if (inputSource == null) {
+                    toFlowThrowable(
+                        NotFoundException(
+                            "Unable to open InputStream, URI: $uri"
+                        )
+                    )
+                } else {
+                    val filename = UploadUtils.findFileName(context, uri)
+                    networker.uploads()
+                        .uploadVideoRx(
+                            server.url ?: throw NotFoundException("Upload url empty!"),
+                            filename,
+                            inputSource,
+                            size,
+                            listener
+                        )
+                        .onCompletion { safelyClose(inputSource) }
+                        .flatMapConcat { dto ->
+                            val video =
+                                Video().setId(dto.video_id).setOwnerId(dto.owner_id).setTitle(
+                                    UploadUtils.findFileName(
+                                        context, upload.fileUri
+                                    )
+                                )
+                            val result = UploadResult(server, video)
+                            if (upload.isAutoCommit) {
+                                commit(attachmentsRepository, upload, video).map {
+                                    result
+                                }
+                            } else {
+                                toFlow(result)
+                            }
+                        }
+                }
+            } catch (e: Exception) {
+                safelyClose(inputSource)
+                if (e is CancellationException) {
+                    throw e
+                }
+                toFlowThrowable(e)
+            }
+        }
+    }
+
+    private fun commit(
+        repository: IAttachmentsRepository,
+        upload: Upload,
+        video: Video
+    ): Flow<Boolean> {
+        val accountId = upload.accountId
+        val dest = upload.destination
+        return when (dest.method) {
+            Method.TO_COMMENT -> repository
+                .attach(accountId, AttachmentFor.COMMENT, dest.id, null, listOf(video))
+
+            Method.TO_WALL -> repository
+                .attach(accountId, AttachmentFor.POST, dest.id, null, listOf(video))
+
+            else -> toFlowThrowable(UnsupportedOperationException())
+        }
+    }
+}

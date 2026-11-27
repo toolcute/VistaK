@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingTop="2dp"
+    android:paddingBottom="4dp">
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/item_message_restore"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginTop="8dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:text="@string/restore" />
+
+    <RelativeLayout
+        android:id="@+id/message_container"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:descendantFocusability="blocksDescendants"
+        android:gravity="end"
+        android:paddingStart="4dp"
+        android:paddingTop="2dp"
+        android:paddingEnd="4dp"
+        android:paddingBottom="2dp">
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/item_message_avatar"
+            android:layout_width="@dimen/avatar_size_small"
+            android:layout_height="@dimen/avatar_size_small"
+            android:layout_alignParentTop="true"
+            android:layout_alignParentEnd="true"
+            android:layout_marginEnd="2dp"
+            android:contentDescription="@null"
+            android:visibility="gone" />
+
+        <dev.ragnarok.fenrir.view.OnlineView
+            android:id="@+id/item_message_important"
+            android:layout_width="@dimen/online_dot_size"
+            android:layout_height="@dimen/online_dot_size"
+            android:layout_alignStart="@id/item_message_avatar"
+            android:layout_alignBottom="@id/item_message_avatar"
+            android:padding="3dp"
+            android:src="@drawable/star"
+            android:visibility="gone"
+            app:circle_color="?icon_color_active"
+            app:stroke_color="?android:colorBackground" />
+
+        <dev.ragnarok.fenrir.view.MessageView
+            android:id="@+id/item_message_bubble"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignParentEnd="true"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="8dp"
+            android:gravity="end"
+            android:orientation="vertical"
+            android:paddingStart="10dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="4dp"
+            app:first_color="#00ffffff"
+            app:second_color="#00ffffff">
+
+            <dev.ragnarok.fenrir.view.LinkHelperTextView
+                android:id="@+id/item_message_user"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:gravity="start"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                android:textColor="?colorPrimary"
+                android:textSize="@dimen/font_size_message_author"
+                android:textStyle="bold"
+                android:visibility="gone"
+                app:displayHashTags="true"
+                app:fixWrapText="true"
+                app:hashTagColor="?colorPrimaryVariant"
+                tools:text="User" />
+
+            <dev.ragnarok.fenrir.view.LinkHelperTextView
+                android:id="@+id/item_message_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                android:textColorLink="?colorPrimary"
+                android:textSize="@dimen/font_size_message_text"
+                app:displayHashTags="true"
+                app:fixWrapText="true"
+                app:hashTagColor="?colorPrimaryVariant"
+                tools:text="Message" />
+
+            <LinearLayout
+                android:id="@+id/item_message_attachment_container"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <include
+                    layout="@layout/attachment_links"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/item_message_status_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="end|center_vertical"
+                android:textSize="@dimen/font_size_additional"
+                tools:text="time" />
+
+            <dev.ragnarok.fenrir.view.ReactionContainer
+                android:id="@+id/item_message_reaction"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:orientation="horizontal" />
+
+        </dev.ragnarok.fenrir.view.MessageView>
+    </RelativeLayout>
+</LinearLayout>

@@ -1,0 +1,194 @@
+package dev.ragnarok.fenrir.domain.impl
+
+import dev.ragnarok.fenrir.api.interfaces.INetworker
+import dev.ragnarok.fenrir.db.model.entity.VideoDboEntity
+import dev.ragnarok.fenrir.domain.interfaces.ILocalServerInteractor
+import dev.ragnarok.fenrir.domain.mappers.Dto2Entity.mapVideo
+import dev.ragnarok.fenrir.domain.mappers.Dto2Model.transform
+import dev.ragnarok.fenrir.model.Audio
+import dev.ragnarok.fenrir.model.FileRemote
+import dev.ragnarok.fenrir.model.Photo
+import dev.ragnarok.fenrir.model.Video
+import dev.ragnarok.fenrir.util.Utils.listEmptyIfNull
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+class LocalServerInteractor(private val networker: INetworker) : ILocalServerInteractor {
+    override fun getVideos(offset: Int, count: Int, reverse: Boolean): Flow<List<Video>> {
+        return networker.localServerApi()
+            .getVideos(offset, count, reverse)
+            .map { items ->
+                val dtos = listEmptyIfNull(
+                    items.items
+                )
+                val dbos: MutableList<VideoDboEntity> = ArrayList(dtos.size)
+                val videos: MutableList<Video> = ArrayList(dbos.size)
+                for (dto in dtos) {
+                    dbos.add(mapVideo(dto))
+                    videos.add(transform(dto))
+                }
+                videos
+            }
+    }
+
+    override fun getAudios(offset: Int, count: Int, reverse: Boolean): Flow<List<Audio>> {
+        return networker.localServerApi()
+            .getAudios(offset, count, reverse)
+            .map { items ->
+                listEmptyIfNull(
+                    items.items
+                )
+            }
+            .map { out ->
+                val ret: MutableList<Audio> = ArrayList()
+                for (i in out.indices) ret.add(transform(out[i]).setIsLocalServer())
+                ret
+            }
+    }
+
+    override fun getDiscography(offset: Int, count: Int, reverse: Boolean): Flow<List<Audio>> {
+        return networker.localServerApi()
+            .getDiscography(offset, count, reverse)
+            .map { items ->
+                listEmptyIfNull(
+                    items.items
+                )
+            }
+            .map { out ->
+                val ret: MutableList<Audio> = ArrayList()
+                for (i in out.indices) ret.add(transform(out[i]).setIsLocalServer())
+                ret
+            }
+    }
+
+    override fun getPhotos(offset: Int, count: Int, reverse: Boolean): Flow<List<Photo>> {
+        return networker.localServerApi()
+            .getPhotos(offset, count, reverse)
+            .map { items ->
+                listEmptyIfNull(
+                    items.items
+                )
+            }
+            .map { out ->
+                val ret: MutableList<Photo> = ArrayList()
+                for (i in out.indices) ret.add(transform(out[i]))
+                ret
+            }
+    }
+
+    override fun searchVideos(
+        q: String?,
+        offset: Int,
+        count: Int,
+        reverse: Boolean
+    ): Flow<List<Video>> {
+        return networker.localServerApi()
+            .searchVideos(q, offset, count, reverse)
+            .map { items ->
+                val dtos = listEmptyIfNull(
+                    items.items
+                )
+                val dbos: MutableList<VideoDboEntity> = ArrayList(dtos.size)
+                val videos: MutableList<Video> = ArrayList(dbos.size)
+                for (dto in dtos) {
+                    dbos.add(mapVideo(dto))
+                    videos.add(transform(dto))
+                }
+                videos
+            }
+    }
+
+    override fun searchAudios(
+        q: String?,
+        offset: Int,
+        count: Int,
+        reverse: Boolean
+    ): Flow<List<Audio>> {
+        return networker.localServerApi()
+            .searchAudios(q, offset, count, reverse)
+            .map { items ->
+                listEmptyIfNull(
+                    items.items
+                )
+            }
+            .map { out ->
+                val ret: MutableList<Audio> = ArrayList()
+                for (i in out.indices) ret.add(transform(out[i]).setIsLocalServer())
+                ret
+            }
+    }
+
+    override fun searchDiscography(
+        q: String?,
+        offset: Int,
+        count: Int,
+        reverse: Boolean
+    ): Flow<List<Audio>> {
+        return networker.localServerApi()
+            .searchDiscography(q, offset, count, reverse)
+            .map { items ->
+                listEmptyIfNull(
+                    items.items
+                )
+            }
+            .map { out ->
+                val ret: MutableList<Audio> = ArrayList()
+                for (i in out.indices) ret.add(transform(out[i]).setIsLocalServer())
+                ret
+            }
+    }
+
+    override fun searchPhotos(
+        q: String?,
+        offset: Int,
+        count: Int,
+        reverse: Boolean
+    ): Flow<List<Photo>> {
+        return networker.localServerApi()
+            .searchPhotos(q, offset, count, reverse)
+            .map { items ->
+                listEmptyIfNull(
+                    items.items
+                )
+            }
+            .map { out ->
+                val ret: MutableList<Photo> = ArrayList()
+                for (i in out.indices) ret.add(transform(out[i]))
+                ret
+            }
+    }
+
+    override fun updateTime(hash: String?): Flow<Int> {
+        return networker.localServerApi()
+            .updateTime(hash)
+    }
+
+    override fun deleteMedia(hash: String?): Flow<Int> {
+        return networker.localServerApi()
+            .deleteMedia(hash)
+    }
+
+    override fun getFileName(hash: String?): Flow<String> {
+        return networker.localServerApi()
+            .getFileName(hash)
+    }
+
+    override fun updateFileName(hash: String?, name: String?): Flow<Int> {
+        return networker.localServerApi()
+            .updateFileName(hash, name)
+    }
+
+    override fun powerOffPC(type: String): Flow<Int> {
+        return networker.localServerApi().powerOffPC(type)
+    }
+
+    override fun fsGet(dir: String?): Flow<List<FileRemote>> {
+        return networker.localServerApi().fsGet(dir).map {
+            listEmptyIfNull(it.items)
+        }
+    }
+
+    override fun uploadAudio(hash: String?): Flow<Int> {
+        return networker.localServerApi().uploadAudio(hash)
+    }
+}

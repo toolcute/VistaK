@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="white">#ffffff</color>
+    <color name="night">#131313</color>
+    <color name="transparent">#00000000</color>
+    <color name="neutral">#BEBEBE</color>
+    <color name="default_message_status">#36638D</color>
+    <color name="ic_launcher_background">#2B1713</color>
+    <color name="ic_vk_background">#0079FF</color>
+
+    <!-- VistaK / Material 3 warm expressive fallback surfaces -->
+    <color name="vista_background">#FFFBF8</color>
+    <color name="vista_surface">#FFFBF8</color>
+    <color name="vista_surface_lowest">#FFFFFF</color>
+    <color name="vista_surface_low">#FFF6F1</color>
+    <color name="vista_surface_container">#F9EDE7</color>
+    <color name="vista_surface_high">#F4E4DC</color>
+    <color name="vista_surface_highest">#EFDAD1</color>
+    <color name="vista_surface_variant">#F4E4DC</color>
+    <color name="vista_on_surface">#211A17</color>
+    <color name="vista_on_surface_variant">#52443F</color>
+    <color name="vista_outline">#85736C</color>
+    <color name="vista_outline_variant">#D8C2B9</color>
+    <color name="vista_inverse_surface">#392E2A</color>
+    <color name="vista_inverse_on_surface">#FFEDE6</color>
+</resources>

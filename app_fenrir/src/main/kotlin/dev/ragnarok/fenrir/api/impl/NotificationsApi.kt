@@ -1,0 +1,79 @@
+package dev.ragnarok.fenrir.api.impl
+
+import dev.ragnarok.fenrir.api.Fields.FIELDS_BASE_OWNER
+import dev.ragnarok.fenrir.api.TokenType
+import dev.ragnarok.fenrir.api.interfaces.INotificationsApi
+import dev.ragnarok.fenrir.api.interfaces.providers.IServiceProvider
+import dev.ragnarok.fenrir.api.model.feedback.VKApiBaseFeedback
+import dev.ragnarok.fenrir.api.model.response.NotificationsResponse
+import dev.ragnarok.fenrir.api.services.INotificationsService
+import dev.ragnarok.fenrir.model.FeedbackVKOfficial
+import dev.ragnarok.fenrir.requireNonNull
+import dev.ragnarok.fenrir.util.Utils.listEmptyIfNull
+import dev.ragnarok.fenrir.util.Utils.safeCountOf
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapConcat
+import kotlinx.coroutines.flow.map
+
+internal class NotificationsApi(accountId: Long, provider: IServiceProvider) :
+    AbsApi(accountId, provider), INotificationsApi {
+    override fun markAsViewed(): Flow<Int> {
+        return provideService(INotificationsService(), TokenType.USER)
+            .flatMapConcat {
+                it.markAsViewed
+                    .map(extractResponseWithErrorHandling())
+            }
+    }
+
+    override fun get(
+        count: Int?,
+        startFrom: String?,
+        filters: String?
+    ): Flow<NotificationsResponse> {
+        return provideService(INotificationsService(), TokenType.USER)
+            .flatMapConcat { s ->
+                s.get(count, startFrom, filters)
+                    .map(extractResponseWithErrorHandling())
+                    .map { response ->
+                        val realList: MutableList<VKApiBaseFeedback> =
+                            ArrayList(safeCountOf(response.notifications))
+                        response.notifications.requireNonNull {
+                            for (n in it) {
+                                n.reply.requireNonNull { r ->
+                                    // fix В ответе нет этого параметра
+                                    r.from_id = accountId
+                                }
+                                realList.add(n)
+                            }
+                        }
+                        response.notifications = realList //without unsupported items
+                        response
+                    }
+            }
+    }
+
+    override fun getOfficial(
+        count: Int?,
+        startFrom: Int?
+    ): Flow<List<FeedbackVKOfficial>> {
+        return provideService(INotificationsService(), TokenType.USER)
+            .flatMapConcat {
+                it.getOfficial(
+                    count,
+                    startFrom,
+                    FIELDS_BASE_OWNER
+                ).map(extractResponseWithErrorHandling())
+                    .map { dto ->
+                        listEmptyIfNull(dto.items)
+                    }
+            }
+    }
+
+    override fun hide(query: String?): Flow<Int> {
+        return provideService(INotificationsService(), TokenType.USER)
+            .flatMapConcat {
+                it.hide(query)
+                    .map(extractResponseWithErrorHandling())
+            }
+    }
+}
