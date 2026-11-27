@@ -106,7 +106,7 @@ class KeepLongpollService : Service() {
             .build()
         builder.setContentTitle(getString(R.string.keep_longpoll_notification_title))
             .setContentText(getString(R.string.may_down_charge))
-            .setSmallIcon(R.drawable.client_round)
+            .setSmallIcon(R.drawable.ic_vistak_notification)
             .addAction(action_stop)
             .setColor("#dd0000".toColor())
             .setOngoing(true)

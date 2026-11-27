@@ -369,7 +369,7 @@ object NotificationHelper {
             msgs.isGroupConversation = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
         }
         val builder = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(R.drawable.client_round)
+            .setSmallIcon(R.drawable.ic_vistak_notification)
             .setLargeIcon(avatar)
             .setContentText(text)
             .setStyle(msgs)
@@ -476,7 +476,7 @@ object NotificationHelper {
         val nManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nManager.createNotificationChannel(getValidationMessageChannel(context))
         val builder = NotificationCompat.Builder(context, validationChannelId)
-            .setSmallIcon(R.drawable.client_round)
+            .setSmallIcon(R.drawable.ic_vistak_notification)
             .setContentText(body)
             .setContentTitle(title)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))

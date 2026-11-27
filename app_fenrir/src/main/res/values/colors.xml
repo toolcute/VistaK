@@ -5,7 +5,7 @@
     <color name="transparent">#00000000</color>
     <color name="neutral">#BEBEBE</color>
     <color name="default_message_status">#36638D</color>
-    <color name="ic_launcher_background">#2B1713</color>
+    <color name="ic_launcher_background">#5D411B</color>
     <color name="ic_vk_background">#0079FF</color>
 
     <!-- VistaK / Material 3 warm expressive fallback surfaces -->

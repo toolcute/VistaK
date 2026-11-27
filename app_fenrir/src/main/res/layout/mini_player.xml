@@ -5,12 +5,14 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginStart="8dp"
-    android:layout_marginTop="8dp"
+    android:layout_marginTop="0dp"
     android:layout_marginEnd="8dp"
-    android:layout_marginBottom="2dp"
+    android:layout_marginBottom="0dp"
+    android:clickable="true"
+    android:focusable="true"
     app:cardBackgroundColor="?colorSurfaceContainerHigh"
     app:cardCornerRadius="24dp"
-    app:cardElevation="0dp"
+    app:cardElevation="4dp"
     app:strokeColor="?colorOutlineVariant"
     app:strokeWidth="1dp">
 
@@ -20,29 +22,37 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="8dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="4dp"
-        android:paddingBottom="8dp">
+        android:paddingTop="6dp"
+        android:paddingEnd="6dp"
+        android:paddingBottom="6dp">
 
         <FrameLayout
             android:id="@+id/item_audio_play"
-            android:layout_width="52dp"
-            android:layout_height="52dp"
+            android:layout_width="68dp"
+            android:layout_height="68dp"
             android:layout_gravity="center_vertical"
             android:stateListAnimator="@animator/clicked">
 
             <com.google.android.material.imageview.ShapeableImageView
                 android:id="@+id/item_audio_play_cover"
-                android:layout_width="52dp"
-                android:layout_height="52dp"
+                android:layout_width="50dp"
+                android:layout_height="50dp"
+                android:layout_gravity="center"
                 android:contentDescription="@string/play"
                 android:scaleType="centerCrop"
                 app:shapeAppearanceOverlay="@style/ShapeAppearance.Vista.MiniCover" />
 
+            <dev.ragnarok.fenrir.view.VistaCoverProgressView
+                android:id="@+id/cover_progress_ring"
+                android:layout_width="68dp"
+                android:layout_height="68dp"
+                android:clickable="false"
+                android:focusable="false" />
+
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/item_audio_visual"
-                android:layout_width="26dp"
-                android:layout_height="26dp"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
                 android:layout_gravity="center"
                 android:contentDescription="@null"
                 android:scaleType="fitCenter"
@@ -53,63 +63,82 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_gravity="center_vertical"
-            android:layout_marginStart="4dp"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="2dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
             <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/mini_artist"
+                android:id="@+id/mini_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_marginEnd="8dp"
-                android:ellipsize="marquee"
-                android:focusable="true"
-                android:focusableInTouchMode="true"
-                android:marqueeRepeatLimit="marquee_forever"
-                android:scrollHorizontally="true"
-                android:singleLine="true"
-                android:textAppearance="@style/TextAppearance.Material3.TitleSmall" />
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
+                android:textColor="?colorOnSurface"
+                android:textStyle="bold" />
 
-            <dev.ragnarok.fenrir.view.CustomSeekBar
-                android:id="@+id/seek_player_pos"
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/mini_subtitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="2dp"
-                android:layout_marginEnd="8dp"
-                app:applyAlpha="true"
-                app:bufferedColor="?colorPrimary"
-                app:circleColor="?colorPrimary"
-                app:lineColor="?colorOutlineVariant"
-                app:pressedCircleColor="?colorPrimary"
-                app:progressColor="?colorPrimary"
-                app:vistaWaveAmplitude="2.5dp"
-                app:vistaWaveAnimated="true"
-                app:vistaWaveEnabled="true"
-                app:vistaWaveLength="16dp" />
+                android:layout_marginTop="1dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+                android:textColor="?colorOnSurfaceVariant" />
         </LinearLayout>
 
         <androidx.appcompat.widget.AppCompatImageButton
-            android:id="@+id/open_player"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:id="@+id/mini_prev"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/open_full_player"
-            android:padding="8dp"
+            android:contentDescription="@string/play"
+            android:padding="7dp"
             android:scaleType="centerInside"
-            android:src="@drawable/ic_outline_keyboard_arrow_up"
+            android:src="@drawable/ic_mini_prev"
             app:tint="?colorOnSurface" />
 
         <androidx.appcompat.widget.AppCompatImageButton
-            android:id="@+id/close_player"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_marginEnd="2dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/close"
-            android:padding="8dp"
+            android:id="@+id/mini_play"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/vista_play_button_background"
+            android:contentDescription="@string/play"
+            android:elevation="2dp"
+            android:padding="12dp"
             android:scaleType="centerInside"
-            android:src="@drawable/ic_outline_keyboard_arrow_down"
-            app:tint="?colorOnSurfaceVariant" />
+            android:src="@drawable/ic_play_mini"
+            app:tint="?colorOnPrimary" />
+
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/mini_next"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/next"
+            android:padding="7dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_mini_next"
+            app:tint="?colorOnSurface" />
+
+        <View
+            android:id="@+id/open_player"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone" />
+
+        <View
+            android:id="@+id/close_player"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone" />
+
+        <dev.ragnarok.fenrir.view.CustomSeekBar
+            android:id="@+id/seek_player_pos"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

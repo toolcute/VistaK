@@ -70,7 +70,7 @@ class WallPostFCMMessage {
                     app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager?
                 manager?.createNotificationChannel(getNewPostChannel(app))
                 val builder = NotificationCompat.Builder(app, newPostChannelId)
-                    .setSmallIcon(R.drawable.client_round)
+                    .setSmallIcon(R.drawable.ic_vistak_notification)
                     .setContentTitle(title)
                     .setContentText(body)
                     .setLargeIcon(info.avatar)

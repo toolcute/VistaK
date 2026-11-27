@@ -761,6 +761,11 @@ open class MainActivity : AppCompatActivity(), NavigationDrawerCallbacks, OnSect
         } else {
             if (!isFragmentWithoutNavigation) {
                 mToolbar?.setNavigationIcon(R.drawable.vista_nav_icon)
+                // Keep the full-colour VistaK badge: remove the toolbar's default icon tint.
+                mToolbar?.navigationIcon?.mutate()?.apply {
+                    setTintList(null)
+                    setTintMode(null)
+                }
                 mToolbar?.setNavigationOnClickListener {
                     if (Settings.get().main().is_side_navigation) {
                         val drawerLayout = findViewById<DrawerLayout>(R.id.my_drawer_layout)

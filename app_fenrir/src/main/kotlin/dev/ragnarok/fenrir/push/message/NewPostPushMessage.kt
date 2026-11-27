@@ -61,7 +61,7 @@ class NewPostPushMessage {
         val nManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nManager.createNotificationChannel(getNewPostChannel(context))
         val builder = NotificationCompat.Builder(context, newPostChannelId)
-            .setSmallIcon(R.drawable.client_round)
+            .setSmallIcon(R.drawable.ic_vistak_notification)
             .setContentTitle(title)
             .setContentText(body)
             .setColor(toastColor(false))

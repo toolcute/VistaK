@@ -130,15 +130,20 @@ class VistaRefreshDrawable(
         val a = (alphaLevel * 255).toInt()
 
         val circle = RectF(cx - radius, cy - radius, cx + radius, cy + radius)
-        trackPaint.alpha = (a * 0.22f).toInt()
-        canvas.drawCircle(cx, cy, radius, trackPaint)
-
-        // The bright arc rotates, making the motion obvious even when the cookie is small.
-        val save = canvas.save()
-        canvas.rotate(rotation, cx, cy)
-        arcPaint.alpha = a
-        canvas.drawArc(circle, -90f, 105f, false, arcPaint)
-        canvas.restoreToCount(save)
+        if (running) {
+            trackPaint.alpha = (a * 0.22f).toInt()
+            canvas.drawCircle(cx, cy, radius, trackPaint)
+            // Only while actually refreshing: a bright arc rotates around the ring.
+            val save = canvas.save()
+            canvas.rotate(rotation, cx, cy)
+            arcPaint.alpha = a
+            canvas.drawArc(circle, -90f, 105f, false, arcPaint)
+            canvas.restoreToCount(save)
+        } else {
+            // Idle: one complete, solid ring. No segment, so it never looks like loading.
+            trackPaint.alpha = a
+            canvas.drawCircle(cx, cy, radius, trackPaint)
+        }
 
         val cookieRadius = radius * 0.55f
         cookieBounds.set(cx - cookieRadius, cy - cookieRadius, cx + cookieRadius, cy + cookieRadius)
