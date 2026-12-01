@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="vistak_brand" translatable="false">VistaK</string>
-    <string name="vistak_tagline">Выразительная Material 3-оболочка для Fenrir VK</string>
+    <string name="vistak_tagline">Уютный клиент ВКонтакте</string>
 
     <string-array name="array_language_names">
         <item>По умолчанию</item>
@@ -158,6 +158,15 @@
 
     <string name="general_settings">Общие</string>
     <string name="about_settings">О приложении</string>
+    <string name="check_updates">Обновления приложения</string>
+    <string name="check_updates_summary">Проверить релизы на GitHub</string>
+    <string name="check_updates_progress">Проверяем последний релиз на GitHub…</string>
+    <string name="update_available_message">Доступна новая версия %1$s. У вас %2$s.</string>
+    <string name="update_latest_message">У вас уже последняя версия (%1$s).</string>
+    <string name="update_check_failed">Не удалось проверить GitHub: %1$s</string>
+    <string name="open_on_github">Открыть на GitHub</string>
+    <string name="download_apk">Скачать APK</string>
+    <string name="update_badge">GitHub</string>
     <string name="account_cache_cleaner">Очистить кэш и базу данных</string>
     <string name="ask_account_cache_cleaner">Очистить кэш и базу данных?</string>
     <string name="cache_cleaner">Очистить кэш</string>
@@ -1167,7 +1176,7 @@
     <string name="message_channel">Сообщения</string>
     <string name="group_message_channel">Групповые беседы</string>
     <string name="key_exchange_channel">Обмен ключами</string>
-    <string name="audio_channel">Fenrir-Плеер</string>
+    <string name="audio_channel">VistaK Плеер</string>
     <string name="comment_channel">Комментарии</string>
     <string name="friend_requests_channel">Заявки в друзья</string>
     <string name="group_invites_channel">Приглашения в группы</string>
@@ -1246,6 +1255,11 @@
     <string name="top">Популярные</string>
     <string name="gift">Подарок</string>
     <string name="gifts">Подарки</string>
+    <string name="gift_reply">Ответить подарком</string>
+    <string name="gift_reply_title">Отправить подарок</string>
+    <string name="gift_reply_unavailable_message">ВК больше не разрешает сторонним приложениям отправлять подарки. Каталог и метод отправки (gifts.getCatalog, gifts.send) закрыты — доступен только просмотр полученных подарков. VistaK не может отправить подарок в этом чате.</string>
+    <string name="gift_reply_view_gifts">Посмотреть подарки</string>
+    <string name="gift_send_via_browser">Отправить через Браузер</string>
     <string name="chat">Чат</string>
     <string name="chat_json">Чат из Json</string>
     <string name="lottie_preview">Lottie Preview</string>
@@ -1420,7 +1434,7 @@
     <string name="hint_stickers">Подсказывать стикеры</string>
     <string name="not_changed">Нет изменений</string>
     <string name="later">Заявка принята, ожидайте…</string>
-    <string name="work_manager">Fenrir Work</string>
+    <string name="work_manager">VistaK Work</string>
     <string name="channel_keep_work_manager">WorkManager</string>
     <string name="player_has_background">Фон плеера</string>
     <string name="show_mutual_count">Показывать общих друзей</string>
@@ -1712,7 +1726,7 @@
     <string name="read_by">Прочитавшие сообщение</string>
     <string name="re_register_fcm_subscribe">Регистрация пуш уведомлений</string>
     <string name="auth_session_expired">Сессия для этого шага недоступна или её нельзя безопасно использовать повторно. Начните вход заново вручную. Автоматического повтора не было.</string>
-    <string name="auth_temporarily_limited">VK временно ограничил вход. Дождитесь восстановления доступа со стороны VK. Fenrir не будет автоматически повторять запросы.</string>
+    <string name="auth_temporarily_limited">VK временно ограничил вход. Дождитесь восстановления доступа со стороны VK. VistaK не будет автоматически повторять запросы.</string>
     <string name="auth_request_failed">Не удалось выполнить шаг входа. Проверьте подключение или код перед повтором. Диагностика ниже не содержит учётных данных.</string>
     <string name="auth_invalid_response">VK вернул неполный или неподдерживаемый ответ. Начните вход заново вручную.</string>
     <string name="auth_enter_code">Введите код подтверждения, запрошенный VK.</string>

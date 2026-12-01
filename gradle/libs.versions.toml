@@ -11,8 +11,8 @@ appCMake = "4.1.2"
 appMinSDKDevelop = "29"
 appMinSDKNotDevelop = "26"
 appTargetSDK = "37"
-appVersionCode = "1004"
-appVersionName = "1.4"
+appVersionCode = "1006"
+appVersionName = "1.6"
 
 # Androidx Libraries
 activityVersion = "1.14.0-alpha03"

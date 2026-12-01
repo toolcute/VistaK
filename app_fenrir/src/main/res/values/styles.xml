@@ -928,16 +928,16 @@
 
     <style name="Vista.StatsCard" parent="Widget.Material3.CardView.Elevated">
         <item name="cardBackgroundColor">?colorSurfaceContainer</item>
-        <item name="cardCornerRadius">26dp</item>
+        <item name="cardCornerRadius">28dp</item>
         <item name="cardElevation">0dp</item>
         <item name="strokeColor">?colorOutlineVariant</item>
         <item name="strokeWidth">1dp</item>
     </style>
 
-    <style name="Vista.NavigationBar.ActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
-        <item name="android:width">64dp</item>
+    <style name="Vista.NavigationBar.ActiveIndicator" parent="Widget.Material3Expressive.BottomNavigationView.ActiveIndicator">
+        <item name="android:width">56dp</item>
         <item name="android:height">32dp</item>
-        <item name="android:color">?colorPrimaryContainer</item>
+        <item name="android:color">?colorSecondaryContainer</item>
         <item name="shapeAppearance">@style/ShapeAppearance.Vista.NavIndicator</item>
     </style>
 
@@ -1096,11 +1096,15 @@
         <item name="tabMode">scrollable</item>
         <item name="enforceTextAppearance">true</item>
         <item name="tabGravity">start</item>
+        <item name="tabIndicatorHeight">4dp</item>
+        <item name="tabIndicatorFullWidth">false</item>
+        <item name="tabIndicatorAnimationMode">elastic</item>
         <item name="tabTextAppearance">@style/MineCustomTabText</item>
     </style>
 
     <style name="MineCustomTabText" parent="TextAppearance.Material3.BodyMedium">
-        <item name="android:textAllCaps">true</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">14sp</item>
     </style>
 
     <style name="ProfileText" parent="TextAppearance.Material3.HeadlineSmall">
@@ -1225,7 +1229,7 @@
 
     <style name="ShapeAppearance.RoundedPlayerCover" parent="ShapeAppearance.Material3.LargeComponent">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">36dp</item>
+        <item name="cornerSize">28dp</item>
     </style>
 
     <style name="ShapeAppearance.MediumRoundedPictures" parent="ShapeAppearance.Material3.MediumComponent">
@@ -1277,7 +1281,21 @@
         <item name="strokeColor">@color/button_profile_text_color</item>
     </style>
 
+    <style name="ShapeAppearance.Vista.Pill" parent="ShapeAppearance.Material3.Corner.Full">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+
+    <style name="Vista.ProfileActionButton" parent="Widget.Material3Expressive.Button.TonalButton">
+        <item name="shapeAppearance">@style/ShapeAppearance.Vista.Pill</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:paddingStart">18dp</item>
+        <item name="android:paddingEnd">18dp</item>
+    </style>
+
     <style name="MyOutlinedHeaderButton" parent="Widget.Material3Expressive.Button.OutlinedButton">
+        <item name="shapeAppearance">@style/ShapeAppearance.Vista.Pill</item>
         <item name="android:paddingTop">7dp</item>
         <item name="android:paddingBottom">6dp</item>
         <item name="android:paddingStart">
@@ -1288,7 +1306,7 @@
         </item>
         <item name="android:minWidth">@dimen/mtrl_min_touch_target_size</item>
         <item name="iconSize">20dp</item>
-        <item name="android:textAllCaps">true</item>
+        <item name="android:textAllCaps">false</item>
         <item name="android:textColor">@color/button_profile_text_color</item>
         <item name="backgroundTint">@color/button_profile_tint</item>
         <item name="strokeColor">@color/button_profile_text_color</item>

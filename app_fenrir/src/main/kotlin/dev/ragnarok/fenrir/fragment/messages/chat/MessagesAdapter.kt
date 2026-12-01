@@ -201,6 +201,10 @@ class MessagesAdapter(
             holder.root.alpha = 1f
             holder.restore.visibility = View.GONE
         }
+        holder.giftReply?.apply {
+            visibility = if (!message.isOut && !message.isDeleted) View.VISIBLE else View.GONE
+            setOnClickListener { onMessageActionListener?.onGiftReplyClick(message) }
+        }
         holder.message.visibility = if (message.text.isNullOrEmpty()) View.GONE else View.VISIBLE
         holder.message.setInterceptSpans(isSupportPopupMenu)
         holder.message.precompute(
@@ -653,6 +657,9 @@ class MessagesAdapter(
         fun onMessageLongClick(message: Message, position: Int): Boolean
         fun onMessageClicked(message: Message, position: Int, x: Int, y: Int)
         fun onMessageDelete(message: Message)
+
+        fun onGiftReplyClick(message: Message) {
+        }
     }
 
     private class ServiceMessageHolder(itemView: View) :
@@ -712,6 +719,7 @@ class MessagesAdapter(
         BaseMessageHolder(itemView) {
         val gift: ImageView = itemView.findViewById(R.id.gift)
         val message: LinkHelperTextView = itemView.findViewById(R.id.item_message_text)
+        val giftReply: View? = itemView.findViewById(R.id.button_gift_reply)
 
         init {
             message.movementMethod = LinkMovementMethod.getInstance()

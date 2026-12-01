@@ -11,8 +11,8 @@
     android:clickable="true"
     android:focusable="true"
     app:cardBackgroundColor="?colorSurfaceContainerHigh"
-    app:cardCornerRadius="24dp"
-    app:cardElevation="4dp"
+    app:cardCornerRadius="32dp"
+    app:cardElevation="0dp"
     app:strokeColor="?colorOutlineVariant"
     app:strokeWidth="1dp">
 
@@ -28,15 +28,15 @@
 
         <FrameLayout
             android:id="@+id/item_audio_play"
-            android:layout_width="68dp"
-            android:layout_height="68dp"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
             android:layout_gravity="center_vertical"
             android:stateListAnimator="@animator/clicked">
 
             <com.google.android.material.imageview.ShapeableImageView
                 android:id="@+id/item_audio_play_cover"
-                android:layout_width="50dp"
-                android:layout_height="50dp"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
                 android:layout_gravity="center"
                 android:contentDescription="@string/play"
                 android:scaleType="centerCrop"
@@ -44,8 +44,8 @@
 
             <dev.ragnarok.fenrir.view.VistaCoverProgressView
                 android:id="@+id/cover_progress_ring"
-                android:layout_width="68dp"
-                android:layout_height="68dp"
+                android:layout_width="72dp"
+                android:layout_height="72dp"
                 android:clickable="false"
                 android:focusable="false" />
 
@@ -91,34 +91,34 @@
 
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/mini_prev"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/vista_tonal_circle_background"
             android:contentDescription="@string/play"
-            android:padding="7dp"
+            android:padding="10dp"
             android:scaleType="centerInside"
             android:src="@drawable/ic_mini_prev"
             app:tint="?colorOnSurface" />
 
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/mini_play"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
             android:background="@drawable/vista_play_button_background"
             android:contentDescription="@string/play"
-            android:elevation="2dp"
-            android:padding="12dp"
+            android:elevation="0dp"
+            android:padding="13dp"
             android:scaleType="centerInside"
             android:src="@drawable/ic_play_mini"
             app:tint="?colorOnPrimary" />
 
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/mini_next"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/vista_tonal_circle_background"
             android:contentDescription="@string/next"
-            android:padding="7dp"
+            android:padding="10dp"
             android:scaleType="centerInside"
             android:src="@drawable/ic_mini_next"
             app:tint="?colorOnSurface" />

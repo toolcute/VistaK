@@ -179,6 +179,9 @@ class AudioPlayerFragment : BottomSheetDialogFragment(), CustomSeekBar.CustomSee
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val dialog = BottomSheetDialog(requireActivity(), theme)
         val behavior = dialog.behavior
+        behavior.isFitToContents = false
+        behavior.expandedOffset = 0
+        behavior.peekHeight = resources.displayMetrics.heightPixels
         behavior.state = BottomSheetBehavior.STATE_EXPANDED
         behavior.skipCollapsed = true
         return dialog
@@ -308,6 +311,7 @@ class AudioPlayerFragment : BottomSheetDialogFragment(), CustomSeekBar.CustomSee
         savedInstanceState: Bundle?
     ): View? {
         val root = inflater.inflate(R.layout.fragment_audio_player, container, false)
+        root.minimumHeight = resources.displayMetrics.heightPixels
         mAccountId = requireArguments().getLong(Extra.ACCOUNT_ID)
         mPlayerProgressStrings = resources.getStringArray(R.array.player_progress_state)
         mProgress = root.findViewById(R.id.seek_player_pos)
@@ -682,6 +686,17 @@ class AudioPlayerFragment : BottomSheetDialogFragment(), CustomSeekBar.CustomSee
      */
     override fun onStart() {
         super.onStart()
+        val sheet = dialog as? BottomSheetDialog
+        if (sheet != null) {
+            sheet.behavior.isFitToContents = false
+            sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+            sheet.behavior.skipCollapsed = true
+            sheet.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)?.apply {
+                layoutParams = layoutParams.apply {
+                    height = ViewGroup.LayoutParams.MATCH_PARENT
+                }
+            }
+        }
         // Refresh the current time
         val next = refreshCurrentTime()
         queueNextRefresh(next)

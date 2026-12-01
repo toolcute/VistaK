@@ -2,7 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2" tools:ignore="MissingTranslation">
     <string name="app_name" translatable="false">VistaK</string>
     <string name="vistak_brand" translatable="false">VistaK</string>
-    <string name="vistak_tagline">Material 3 expressive skin for Fenrir VK</string>
+    <string name="vistak_tagline">A cozy client for VK</string>
 
     <string-array name="array_language_names">
         <item>Default</item>
@@ -338,6 +338,15 @@
 
     <string name="general_settings">General</string>
     <string name="about_settings">About</string>
+    <string name="check_updates">App updates</string>
+    <string name="check_updates_summary">Check GitHub releases</string>
+    <string name="check_updates_progress">Checking the latest release on GitHub…</string>
+    <string name="update_available_message">New version %1$s is available. You have %2$s.</string>
+    <string name="update_latest_message">You already have the latest version (%1$s).</string>
+    <string name="update_check_failed">Could not check GitHub: %1$s</string>
+    <string name="open_on_github">Open on GitHub</string>
+    <string name="download_apk">Download APK</string>
+    <string name="update_badge">GitHub</string>
     <string name="account_cache_cleaner">Clear cache and database</string>
     <string name="ask_account_cache_cleaner">Proceed clearing cache and database?</string>
     <string name="cache_cleaner">Clear cache</string>
@@ -1401,7 +1410,7 @@
     <string name="message_channel">Messages</string>
     <string name="group_message_channel">Group chats</string>
     <string name="key_exchange_channel">Key exchange</string>
-    <string name="audio_channel">Fenrir-Player</string>
+    <string name="audio_channel">VistaK Player</string>
     <string name="comment_channel">Comments</string>
     <string name="friend_requests_channel">Friend requests</string>
     <string name="group_invites_channel">Group invitations</string>
@@ -1490,6 +1499,11 @@
     <string name="top">Popular</string>
     <string name="gift">Gift</string>
     <string name="gifts">Gifts</string>
+    <string name="gift_reply">Reply with gift</string>
+    <string name="gift_reply_title">Send a gift</string>
+    <string name="gift_reply_unavailable_message">VK no longer allows third-party apps to send gifts. The gift catalog and sending methods (gifts.getCatalog, gifts.send) are closed; only viewing received gifts is available. VistaK cannot send a gift in this chat.</string>
+    <string name="gift_reply_view_gifts">View received gifts</string>
+    <string name="gift_send_via_browser">Send via Browser</string>
     <string name="chat">Chat</string>
     <string name="chat_json">Chat out of JSON</string>
     <string name="lottie_preview">Lottie Preview</string>
@@ -1665,7 +1679,7 @@
     <string name="hint_stickers">Suggest stickers</string>
     <string name="not_changed">No changes</string>
     <string name="later">Request accepted, please wait…</string>
-    <string name="work_manager">Fenrir Work</string>
+    <string name="work_manager">VistaK Work</string>
     <string name="channel_keep_work_manager">WorkManager</string>
     <string name="player_has_background">Player background</string>
     <string name="show_mutual_count">Show mutual friends</string>
@@ -1958,7 +1972,7 @@
     <string name="read_by">Read by</string>
     <string name="re_register_fcm_subscribe">Re register FCM Subscribe</string>
     <string name="auth_session_expired">The session for this step is unavailable or cannot safely be reused. Start sign-in again manually. No automatic retry was made.</string>
-    <string name="auth_temporarily_limited">VK has temporarily limited sign-in. Wait until VK allows access again. Fenrir will not repeat requests automatically.</string>
+    <string name="auth_temporarily_limited">VK has temporarily limited sign-in. Wait until VK allows access again. VistaK will not repeat requests automatically.</string>
     <string name="auth_request_failed">The sign-in step failed. Check your connection or the code before trying again. The diagnostic below contains no credentials.</string>
     <string name="auth_invalid_response">VK returned an incomplete or unsupported sign-in response. Start again manually.</string>
     <string name="auth_enter_code">Enter the verification code requested by VK.</string>

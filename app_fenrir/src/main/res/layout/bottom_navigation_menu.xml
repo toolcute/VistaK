@@ -17,16 +17,18 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
+        android:layout_marginBottom="6dp"
         app:cardBackgroundColor="?colorSurfaceContainerLow"
-        app:cardCornerRadius="28dp"
+        app:cardCornerRadius="32dp"
         app:cardElevation="0dp"
         app:strokeColor="?colorOutlineVariant"
         app:strokeWidth="1dp">
 
         <com.google.android.material.bottomnavigation.BottomNavigationView
             android:id="@+id/bottom_navigation_menu"
+            style="@style/Widget.Material3Expressive.BottomNavigationView"
             android:layout_width="match_parent"
-            android:layout_height="76dp"
+            android:layout_height="72dp"
             android:background="@android:color/transparent"
             app:activeIndicatorLabelPadding="2dp"
             app:itemActiveIndicatorStyle="@style/Vista.NavigationBar.ActiveIndicator"

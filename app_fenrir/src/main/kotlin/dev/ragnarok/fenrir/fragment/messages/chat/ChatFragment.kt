@@ -1828,10 +1828,15 @@ class ChatFragment : PlaceSupportMvpFragment<ChatPresenter, IChatView>(), IChatV
             add(OptionRequest(4, getString(R.string.links), R.drawable.web, true))
             add(OptionRequest(5, getString(R.string.posts), R.drawable.pencil, true))
             add(OptionRequest(6, getString(R.string.search), R.drawable.magnify, true))
+            add(OptionRequest(7, getString(R.string.gift), R.drawable.gift, true))
         }
 
         menus.show(childFragmentManager, "attachments_select") { _, option ->
-            showConversationAttachments(accountId, peerId, types[option.id])
+            if (option.id == 7) {
+                showGiftReplyUnavailable(0)
+            } else {
+                showConversationAttachments(accountId, peerId, types[option.id])
+            }
         }
     }
 
@@ -2174,6 +2179,52 @@ class ChatFragment : PlaceSupportMvpFragment<ChatPresenter, IChatView>(), IChatV
         val ids: ArrayList<Message> = ArrayList()
         ids.add(message)
         presenter?.fireDeleteForMeClick(ids)
+    }
+
+    override fun onGiftReplyClick(message: Message) {
+        showGiftReplyUnavailable(message.senderId)
+    }
+
+    private fun showGiftReplyUnavailable(senderId: Long) {
+        val builder = MaterialAlertDialogBuilder(requireActivity())
+            .setTitle(R.string.gift_reply_title)
+            .setMessage(R.string.gift_reply_unavailable_message)
+            .setIcon(R.drawable.gift)
+            .setCancelable(true)
+            .setNegativeButton(R.string.cancel, null)
+        if (senderId > 0) {
+            builder.setNeutralButton(R.string.gift_reply_view_gifts) { _, _ ->
+                PlaceFactory.getGiftsPlace(
+                    requireArguments().getLong(Extra.ACCOUNT_ID),
+                    senderId
+                ).tryOpenWith(requireActivity())
+            }
+            builder.setPositiveButton(R.string.gift_send_via_browser) { _, _ ->
+                openGiftSendingInBrowser(senderId)
+            }
+        }
+        builder.show()
+    }
+
+    private fun openGiftSendingInBrowser(senderId: Long) {
+        val url = "https://vk.com/gifts.php?mid=$senderId"
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+        try {
+            if (intent.resolveActivity(requireActivity().packageManager) != null) {
+                startActivity(intent)
+            } else {
+                openGiftSendingInAppBrowser(url)
+            }
+        } catch (ignored: android.content.ActivityNotFoundException) {
+            openGiftSendingInAppBrowser(url)
+        }
+    }
+
+    private fun openGiftSendingInAppBrowser(url: String) {
+        PlaceFactory.getExternalLinkPlace(
+            requireArguments().getLong(Extra.ACCOUNT_ID),
+            url
+        ).tryOpenWith(requireActivity())
     }
 
     override fun onAvatarClick(message: Message, userId: Long, position: Int) {

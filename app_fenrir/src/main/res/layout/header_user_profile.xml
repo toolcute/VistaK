@@ -96,11 +96,11 @@
                             android:layout_height="104dp"
                             android:contentDescription="@string/open_avatar"
                             android:padding="3dp"
-                            app:vistaCookieInnerRadius="0.80"
-                            app:vistaCookieRounding="0.62"
-                            app:vistaCookieSides="9"
+                            app:vistaCookieInnerRadius="0.82"
+                            app:vistaCookieRounding="0.68"
+                            app:vistaCookieSides="8"
                             app:vistaCookieStrokeColor="?colorPrimary"
-                            app:vistaCookieStrokeWidth="2dp" />
+                            app:vistaCookieStrokeWidth="3dp" />
 
                         <dev.ragnarok.fenrir.view.natives.animation.ThorVGLottieView
                             android:id="@+id/donated_anim"
@@ -237,10 +237,10 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:ellipsize="end"
-                            android:insetTop="2dp"
-                            android:insetBottom="2dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
                             android:maxLines="1"
-                            android:textSize="12sp"
+                            android:textSize="13sp"
                             tools:text="Subscribe" />
 
                         <com.google.android.material.button.MaterialButton
@@ -296,6 +296,9 @@
 
                 <LinearLayout
                     android:id="@+id/header_user_profile_friends_container"
+                    android:background="@drawable/vista_stat_container"
+                    android:layout_marginStart="3dp"
+                    android:layout_marginEnd="3dp"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:gravity="center"
@@ -323,6 +326,9 @@
 
                 <LinearLayout
                     android:id="@+id/header_user_profile_groups_container"
+                    android:background="@drawable/vista_stat_container"
+                    android:layout_marginStart="3dp"
+                    android:layout_marginEnd="3dp"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:gravity="center"
@@ -350,6 +356,9 @@
 
                 <LinearLayout
                     android:id="@+id/header_user_profile_photos_container"
+                    android:background="@drawable/vista_stat_container"
+                    android:layout_marginStart="3dp"
+                    android:layout_marginEnd="3dp"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:gravity="center"
@@ -377,6 +386,9 @@
 
                 <LinearLayout
                     android:id="@+id/header_user_profile_audios_container"
+                    android:background="@drawable/vista_stat_container"
+                    android:layout_marginStart="3dp"
+                    android:layout_marginEnd="3dp"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:gravity="center"
@@ -404,6 +416,9 @@
 
                 <LinearLayout
                     android:id="@+id/header_user_profile_videos_container"
+                    android:background="@drawable/vista_stat_container"
+                    android:layout_marginStart="3dp"
+                    android:layout_marginEnd="3dp"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:gravity="center"
@@ -431,6 +446,9 @@
 
                 <LinearLayout
                     android:id="@+id/header_user_profile_articles_container"
+                    android:background="@drawable/vista_stat_container"
+                    android:layout_marginStart="3dp"
+                    android:layout_marginEnd="3dp"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:gravity="center"
@@ -458,6 +476,9 @@
 
                 <LinearLayout
                     android:id="@+id/header_user_profile_gifts_container"
+                    android:background="@drawable/vista_stat_container"
+                    android:layout_marginStart="3dp"
+                    android:layout_marginEnd="3dp"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:gravity="center"
@@ -485,6 +506,9 @@
 
                 <LinearLayout
                     android:id="@+id/header_user_profile_narratives_container"
+                    android:background="@drawable/vista_stat_container"
+                    android:layout_marginStart="3dp"
+                    android:layout_marginEnd="3dp"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:gravity="center"
@@ -512,6 +536,9 @@
 
                 <LinearLayout
                     android:id="@+id/header_user_profile_clips_container"
+                    android:background="@drawable/vista_stat_container"
+                    android:layout_marginStart="3dp"
+                    android:layout_marginEnd="3dp"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:gravity="center"

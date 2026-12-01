@@ -6,6 +6,7 @@ import android.app.Activity
 import android.app.Activity.RESULT_OK
 import android.app.Dialog
 import android.content.Context
+import android.content.DialogInterface
 import android.content.Intent
 import android.content.pm.ShortcutManager
 import android.content.res.ColorStateList
@@ -82,6 +83,8 @@ import dev.ragnarok.fenrir.Extra.PHOTOS
 import dev.ragnarok.fenrir.FCMRegistrationUtils
 import dev.ragnarok.fenrir.Includes
 import dev.ragnarok.fenrir.R
+import dev.ragnarok.fenrir.kJson
+import dev.ragnarok.fenrir.link.LinkHelper
 import dev.ragnarok.fenrir.UserAgentTool
 import dev.ragnarok.fenrir.activity.ActivityFeatures
 import dev.ragnarok.fenrir.activity.ActivityUtils
@@ -151,11 +154,21 @@ import dev.ragnarok.fenrir.util.toast.CustomToast.Companion.createCustomToast
 import dev.ragnarok.fenrir.view.MySearchView
 import dev.ragnarok.fenrir.view.natives.animation.ThorVGLottieView
 import dev.ragnarok.fenrir.view.navigation.AbsNavigationView
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.prefs.Preferences
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
 import kotlin.math.max
 
 class PreferencesFragment : AbsPreferencesFragment(), PreferencesAdapter.OnScreenChangeListener,
@@ -2138,6 +2151,21 @@ class PreferencesFragment : AbsPreferencesFragment(), PreferencesAdapter.OnScree
             iconRes = R.drawable.app_info_settings
             titleRes = R.string.about_settings
             collapseIcon = true
+
+            pref("check_updates") {
+                iconRes = R.drawable.sync_settings
+                titleRes = R.string.check_updates
+                summaryRes = R.string.check_updates_summary
+                badgeInfo = Badge(
+                    getString(R.string.update_badge),
+                    ColorStateList.valueOf(CurrentTheme.getColorPrimary(requireActivity()))
+                )
+                onClick {
+                    checkForUpdates()
+                    true
+                }
+            }
+
             singleChoice(
                 "donate_anim_set",
                 selItems(R.array.array_donate_anim_names, R.array.array_donate_anim_items),
@@ -2578,6 +2606,138 @@ class PreferencesFragment : AbsPreferencesFragment(), PreferencesAdapter.OnScree
 
     }
 
+    private data class GithubRelease(
+        val tag: String,
+        val pageUrl: String,
+        val apkUrl: String?
+    )
+
+    private fun checkForUpdates() {
+        val dialog = MaterialAlertDialogBuilder(requireActivity())
+            .setTitle(R.string.check_updates)
+            .setMessage(R.string.check_updates_progress)
+            .setNegativeButton(R.string.cancel, null)
+            .setCancelable(true)
+            .show()
+
+        CoroutineScope(Dispatchers.IO).launch {
+            val result = runCatching { fetchLatestGithubRelease() }
+            withContext(Dispatchers.Main) {
+                if (!isAdded || view == null || !dialog.isShowing) {
+                    dialog.dismiss()
+                    return@withContext
+                }
+
+                result.onSuccess { release ->
+                    val current = Utils.getAppVersionName(requireActivity()) ?: "0.0"
+                    val latest = release.tag.trim().removePrefix("v").removePrefix("V")
+                    if (isVersionNewer(latest, current)) {
+                        dialog.setMessage(
+                            getString(
+                                R.string.update_available_message,
+                                release.tag,
+                                current
+                            )
+                        )
+                    } else {
+                        dialog.setMessage(getString(R.string.update_latest_message, current))
+                    }
+                    dialog.setButton(
+                        DialogInterface.BUTTON_POSITIVE,
+                        getString(R.string.open_on_github)
+                    ) { _, _ ->
+                        openUpdateUrl(release.pageUrl)
+                    }
+                    release.apkUrl?.let { apk ->
+                        dialog.setButton(
+                            DialogInterface.BUTTON_NEUTRAL,
+                            getString(R.string.download_apk)
+                        ) { _, _ ->
+                            openUpdateUrl(apk)
+                        }
+                    }
+                }.onFailure { error ->
+                    dialog.setMessage(
+                        getString(
+                            R.string.update_check_failed,
+                            error.message ?: error.javaClass.simpleName
+                        )
+                    )
+                    dialog.setButton(
+                        DialogInterface.BUTTON_POSITIVE,
+                        getString(R.string.retry)
+                    ) { _, _ ->
+                        dialog.dismiss()
+                        checkForUpdates()
+                    }
+                    dialog.setButton(
+                        DialogInterface.BUTTON_NEUTRAL,
+                        getString(R.string.open_on_github)
+                    ) { _, _ ->
+                        openUpdateUrl(GITHUB_RELEASES_URL)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun fetchLatestGithubRelease(): GithubRelease {
+        val connection =
+            (URL(GITHUB_LATEST_RELEASE_API).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 15000
+                readTimeout = 15000
+                requestMethod = "GET"
+                setRequestProperty("Accept", "application/vnd.github+json")
+                setRequestProperty("User-Agent", "VistaK")
+            }
+        try {
+            val code = connection.responseCode
+            if (code !in 200..299) {
+                throw IOException("GitHub HTTP $code")
+            }
+            val body = connection.inputStream.bufferedReader().use { it.readText() }
+            val json = kJson.parseToJsonElement(body).jsonObject
+            val tag = json["tag_name"]?.jsonPrimitive?.contentOrNull
+                ?: throw IOException("GitHub response has no tag_name")
+            val pageUrl = json["html_url"]?.jsonPrimitive?.contentOrNull
+                ?: GITHUB_RELEASES_URL
+            val apkUrl = json["assets"]?.jsonArray
+                ?.mapNotNull { asset ->
+                    asset.jsonObject["browser_download_url"]?.jsonPrimitive?.contentOrNull
+                }
+                ?.firstOrNull { it.endsWith(".apk", ignoreCase = true) }
+            return GithubRelease(tag, pageUrl, apkUrl)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun isVersionNewer(latest: String, current: String): Boolean {
+        fun parts(value: String): List<Int> {
+            return value.trim()
+                .removePrefix("v")
+                .removePrefix("V")
+                .substringBefore('-')
+                .split('.')
+                .mapNotNull { it.toIntOrNull() }
+        }
+
+        val latestParts = parts(latest)
+        val currentParts = parts(current)
+        for (index in 0 until max(latestParts.size, currentParts.size)) {
+            val latestPart = latestParts.getOrElse(index) { 0 }
+            val currentPart = currentParts.getOrElse(index) { 0 }
+            if (latestPart != currentPart) {
+                return latestPart > currentPart
+            }
+        }
+        return false
+    }
+
+    private fun openUpdateUrl(url: String) {
+        LinkHelper.openUrl(requireActivity(), accountId, url)
+    }
+
     private val accountId: Long
         get() = requireArguments().getLong(ACCOUNT_ID)
 
@@ -2994,6 +3154,11 @@ class PreferencesFragment : AbsPreferencesFragment(), PreferencesAdapter.OnScree
     }
 
     companion object {
+        private const val GITHUB_LATEST_RELEASE_API =
+            "https://api.github.com/repos/toolcute/VistaK/releases/latest"
+        private const val GITHUB_RELEASES_URL =
+            "https://github.com/toolcute/VistaK/releases"
+
         const val KEY_DEFAULT_CATEGORY = "default_category"
         const val KEY_AVATAR_STYLE = "avatar_style"
         private const val KEY_APP_THEME = "app_theme"

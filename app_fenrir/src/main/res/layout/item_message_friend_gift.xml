@@ -102,6 +102,24 @@
                     app:drawableStartCompat="@drawable/gift"
                     app:drawableTint="?colorSecondary" />
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/button_gift_reply"
+                    style="@style/MyOutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="6dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minHeight="36dp"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="@string/gift_reply"
+                    android:textSize="12sp"
+                    app:icon="@drawable/gift"
+                    app:iconGravity="textStart"
+                    app:iconSize="16dp" />
+
             </LinearLayout>
 
             <com.google.android.material.textview.MaterialTextView
